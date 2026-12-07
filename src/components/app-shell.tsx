@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { Activity, Home, Map, Plus, User, WifiOff } from "lucide-react";
 import { useOnline } from "@/hooks/use-online";
+import { registerNativeReceiver } from "@/lib/native";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -24,6 +25,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const fullscreen = path.startsWith("/record");
   const online = useOnline();
   useServiceWorker();
+  useEffect(registerNativeReceiver, []);
 
   if (fullscreen) return <>{children}</>;
 

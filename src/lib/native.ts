@@ -1,5 +1,9 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+import { saveActivity } from "./db";
+import type { Activity, Route } from "./types";
+
 /**
  * Pont optionnel vers l'app native qui embarque la webview.
  * Compatible React Native WebView, WKWebView (messageHandlers.trailNav)
@@ -9,10 +13,13 @@
 type NativeEvent =
   | { type: "session:start"; routeId?: string }
   | { type: "session:pause" | "session:resume" | "session:stop" }
-  | { type: "activity:saved"; id: string };
+  | { type: "activity:saved"; id: string }
+  | { type: "route:sendToWatch"; route: Route };
 
 declare global {
   interface Window {
+    /** API exposée à l'app native (appelée via callAsyncJavaScript). */
+    trailNavNative?: { receiveActivity(a: Activity): Promise<boolean> };
     ReactNativeWebView?: { postMessage(msg: string): void };
     webkit?: { messageHandlers?: { trailNav?: { postMessage(msg: unknown): void } } };
     TrailNavAndroid?: { postMessage(msg: string): void };
@@ -32,6 +39,22 @@ export function postNative(ev: NativeEvent) {
 export const isNativeWebView = () =>
   typeof window !== "undefined" &&
   !!(window.ReactNativeWebView || window.webkit?.messageHandlers?.trailNav || window.TrailNavAndroid);
+
+const noop = () => () => {};
+/** `true` dans une webview native (faux au rendu statique, sans erreur d'hydratation). */
+export const useIsNative = () => useSyncExternalStore(noop, isNativeWebView, () => false);
+
+/** Expose `window.trailNavNative` : l'app iPhone y injecte les activités enregistrées sur la montre. */
+export function registerNativeReceiver() {
+  if (typeof window === "undefined") return;
+  window.trailNavNative = {
+    async receiveActivity(a) {
+      if (!a?.id || !Array.isArray(a.segments)) return false;
+      await saveActivity(a);
+      return true;
+    },
+  };
+}
 
 // --- Écran allumé
 let lock: WakeLockSentinel | null = null;

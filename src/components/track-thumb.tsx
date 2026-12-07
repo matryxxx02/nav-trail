@@ -1,3 +1,4 @@
+import { TRACK } from "@/components/map/layers";
 import { rad } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 
@@ -5,7 +6,7 @@ import { cn } from "@/lib/utils";
 export function TrackThumb({
   points,
   className,
-  stroke = "var(--primary)",
+  stroke = TRACK,
 }: {
   points: [number, number, ...unknown[]][];
   className?: string;

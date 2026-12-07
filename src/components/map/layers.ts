@@ -2,7 +2,8 @@ import type { GeoJSONSource, LngLatBoundsLike, Map as MLMap } from "maplibre-gl"
 import { boundsOf } from "@/lib/geo";
 import type { Turn } from "@/lib/gpx";
 
-export const ORANGE = "#fc5200";
+/** Couleur de la trace : magenta, ressort sur la forêt et les fonds IGN ; le vert est réservé à l'interface. */
+export const TRACK = "#e6007e";
 export const BLUE = "#1a73e8";
 
 type Coords = [number, number][];
@@ -43,7 +44,7 @@ export function setLine(
     source: id,
     layout: { "line-join": "round", "line-cap": "round" },
     paint: {
-      "line-color": opts.color ?? ORANGE,
+      "line-color": opts.color ?? TRACK,
       "line-width": w,
       "line-opacity": opts.opacity ?? 1,
       ...(opts.dash ? { "line-dasharray": opts.dash } : {}),
@@ -61,7 +62,7 @@ export function setPoints(
     type: "FeatureCollection",
     features: points.map((p) => ({
       type: "Feature",
-      properties: { color: p.color ?? ORANGE, label: p.label ?? "" },
+      properties: { color: p.color ?? TRACK, label: p.label ?? "" },
       geometry: { type: "Point", coordinates: [p.lon, p.lat] },
     })),
   };
@@ -89,7 +90,7 @@ export function turnPoints(turns: Turn[]) {
 
 export function setTurns(map: MLMap, turns: Turn[]) {
   setPoints(map, "turns", turnPoints(turns), 4);
-  map.setPaintProperty("turns", "circle-stroke-color", ORANGE);
+  map.setPaintProperty("turns", "circle-stroke-color", TRACK);
   map.setPaintProperty("turns", "circle-stroke-width", 2);
   map.setLayerZoomRange("turns", 13, 24);
 }

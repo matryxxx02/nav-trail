@@ -5,7 +5,7 @@ Application de navigation GPS et de suivi d'activités outdoor, dans l'esprit de
 ## Fonctionnalités
 
 **Navigation guidée (suivi de GPX)**
-- Bandeau d'instruction : manœuvre, distance, enchaînement « puis… », passage en orange à l'approche
+- Bandeau d'instruction : manœuvre, distance, enchaînement « puis… », passage en vert à l'approche
 - Annonces vocales adaptées à la vitesse (anticipée ~45 s avant + au moment du virage), annonce au km avec l'allure
 - Alerte hors itinéraire (seuil réglable) avec flèche et cap pour rejoindre la trace, ligne pointillée vers le point le plus proche
 - Détection du mauvais sens, de l'arrivée, gestion des boucles et allers-retours
@@ -36,6 +36,7 @@ Application de navigation GPS et de suivi d'activités outdoor, dans l'esprit de
 - `viewport-fit=cover` + zones de sécurité, pas de zoom ni de rebond, appui long désactivé sur les boutons.
 - La géolocalisation et le Wake Lock demandent un contexte sécurisé (HTTPS ou `localhost`).
 - Pont natif optionnel (`src/lib/native.ts`) : l'app émet `session:start|pause|resume|stop` et `activity:saved` vers React Native WebView (`window.ReactNativeWebView`), WKWebView (`messageHandlers.trailNav`) ou Android (`TrailNavAndroid`). Utile pour que l'app native garde le GPS actif écran verrouillé, ce qu'une page web ne peut pas faire seule.
+- Dans la webview, la page d'un itinéraire affiche **Envoyer sur la montre** (`route:sendToWatch`). L'app native importe les activités de la montre via `window.trailNavNative.receiveActivity(activity)`.
 
 ## Développement
 
@@ -50,6 +51,90 @@ yarn lint && yarn typecheck
 Pour tester : Itinéraires → **Essayer la démo** (boucle à Chamonix) → Démarrer → menu calques → **Simulation**.
 
 Le dossier `out/` peut être servi par n'importe quel serveur statique ou embarqué dans l'app native.
+
+## iPhone + Apple Watch (`apple/`)
+
+- **TrailNavKit** (Swift Package) : portage Swift du moteur de navigation (parsing GPX, détection des virages, guidage, annonces, enregistrement), avec le même format JSON que l'app web. Tests : `cd apple/TrailNavKit && swift test`.
+- **TrailNav** (iOS 18+) : l'app web dans une WKWebView, plus un onglet *Montre*. Cet onglet permet d'importer un GPX (aussi depuis Fichiers, Mail ou AirDrop), de voir les itinéraires présents sur la montre et les activités reçues.
+- **TrailNavWatch** (watchOS 11+, autonome) :
+  - liste des itinéraires et guidage virage par virage (haptique + voix) ;
+  - alertes hors trace et demi-tour ;
+  - tracé orienté et stats ;
+  - séance HealthKit avec fréquence cardiaque et tracé GPS ;
+  - mode simulation.
+- Synchro : WatchConnectivity (`transferFile`). Les itinéraires vont de l'iPhone vers la montre, les activités de la montre vers l'iPhone, puis dans l'IndexedDB de l'app web.
+
+- Carte 2D sur la montre : Plan IGN (Géoplateforme, Licence Ouverte Etalab), hors ligne. L'iPhone télécharge les tuiles autour de l'itinéraire et les envoie à la montre avec l'itinéraire. La montre peut aussi les télécharger elle-même (*Télécharger la carte*). En option, un fond Plans Apple (réseau).
+
+### Lancer avec Xcode
+
+**Prérequis**
+
+- Mac avec Xcode récent (projet créé avec Xcode 27.2), iOS 18+ et watchOS 11+.
+- Runtimes de simulateur iOS et watchOS : Xcode → Settings → Components.
+- Node et Yarn pour l'app web, chargée dans l'onglet principal de l'app iPhone.
+
+**1. Démarrer l'app web**
+
+L'app iPhone affiche l'app web dans une WKWebView. Par défaut, elle charge `http://localhost:3000` (clé `TrailNavWebURL` de `apple/iOS/Info.plist`).
+
+```sh
+yarn install
+yarn dev
+```
+
+L'onglet *Montre* et l'app montre fonctionnent sans le serveur web. Seul l'onglet principal reste vide.
+
+**2. Ouvrir le projet**
+
+```sh
+open apple/TrailNav.xcodeproj
+```
+
+Deux schémas :
+
+| Schéma | Ce qu'il lance |
+|---|---|
+| `TrailNav` | L'app iPhone. L'app montre est embarquée dedans et s'installe sur la montre appairée. |
+| `TrailNavWatch` | L'app montre seule. À choisir pour la lancer et la déboguer directement sur la montre. |
+
+**3. Simulateurs**
+
+1. Crée une paire iPhone + Apple Watch : Window → Devices and Simulators → Simulators → **+**. Choisis un iPhone, puis coche *Paired Apple Watch*. En ligne de commande :
+
+   ```sh
+   xcrun simctl list devices available        # repère les UDID
+   xcrun simctl pair <UDID-montre> <UDID-iphone>
+   ```
+
+2. Schéma `TrailNav`, destination l'iPhone de la paire → Run (⌘R).
+3. Schéma `TrailNavWatch`, destination la montre de la paire → Run.
+4. Sur la montre, ouvre **Démo Chamonix** (itinéraire intégré), active **Simulation**, puis **Démarrer**. Fais glisser vers le haut ou tourne la couronne pour passer de l'instruction à la carte, aux stats puis aux commandes. Un toucher sur la carte change le zoom (150, 300 ou 700 m).
+
+Limites du simulateur :
+
+- `WCSession.transferFile` n'y fonctionne pas : les itinéraires et les cartes envoyés par l'iPhone n'arrivent pas sur la montre simulée. Utilise l'itinéraire de démo et *Télécharger la carte* sur la montre.
+- Le premier toucher après un lancement est parfois ignoré.
+- Si l'app reste sur un écran noir, arrête-la (⌘.) et relance-la.
+
+**4. Vrais appareils**
+
+1. Signature : pour chacune des cibles **TrailNav** et **TrailNavWatch**, va dans *Signing & Capabilities* et choisis ton équipe (*Team*). La signature est automatique.
+2. Identifiants : `com.trailnav.app` et `com.trailnav.app.watchkitapp` sont peut-être déjà pris. Dans ce cas, remplace-les par un identifiant à toi, par exemple `fr.monnom.trailnav`. L'identifiant de la montre doit commencer par celui de l'iPhone : `fr.monnom.trailnav.watchkitapp`. Mets aussi le nouvel identifiant iPhone dans le réglage `INFOPLIST_KEY_WKCompanionAppBundleIdentifier` de la cible montre (Build Settings).
+3. Active le **mode développeur** sur l'iPhone et sur la montre : Réglages → Confidentialité et sécurité → Mode développeur. La montre doit être appairée à l'iPhone.
+4. Branche l'iPhone. Avec le schéma `TrailNav` et la destination ton iPhone, lance Run. Pour déboguer l'app montre, prends le schéma `TrailNavWatch` avec ta montre en destination. Le premier lancement sur la montre peut être long.
+5. L'app web : sur l'iPhone, `localhost` désigne le téléphone lui-même. Mets dans `TrailNavWebURL` l'adresse de ton Mac sur le réseau local, par exemple `http://192.168.1.20:3000`, celle que `yarn dev` affiche dans *Network*. Tu peux aussi y mettre l'URL de l'export statique déployé (`yarn build`, dossier `out/`).
+
+Sur de vrais appareils, l'envoi depuis l'iPhone fonctionne. Ouvre un itinéraire dans l'app web, puis touche **Envoyer sur la montre**. Tu peux aussi importer un `.gpx` depuis l'onglet *Montre*, Fichiers, Mail ou AirDrop. L'iPhone prépare alors la carte hors ligne et l'envoie avec l'itinéraire. Son état s'affiche sous l'itinéraire, dans l'onglet *Montre*. Pour en profiter en forêt sans réseau, attends « Carte hors ligne sur la montre ».
+
+**En ligne de commande**
+
+```sh
+cd apple
+xcodebuild -project TrailNav.xcodeproj -scheme TrailNav -destination 'generic/platform=iOS Simulator' build
+xcodebuild -project TrailNav.xcodeproj -scheme TrailNavWatch -destination 'generic/platform=watchOS Simulator' build
+cd TrailNavKit && swift test     # tests du moteur partagé
+```
 
 ## Structure
 

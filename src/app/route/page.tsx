@@ -3,7 +3,7 @@
 import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Download, MoreHorizontal, Navigation, Pencil, Trash2 } from "lucide-react";
+import { Download, MoreHorizontal, Navigation, Pencil, Trash2, Watch } from "lucide-react";
 import { ActivityCard, Stat } from "@/components/cards";
 import { ConfirmDialog, RenameDialog } from "@/components/dialogs";
 import { ElevationChart } from "@/components/elevation-chart";
@@ -18,6 +18,7 @@ import { useActivities, useRoute } from "@/hooks/use-data";
 import { deleteRoute, saveRoute } from "@/lib/db";
 import { fmtDuration, fmtKm } from "@/lib/format";
 import { buildTrack, downloadText, pointAt, routeToGPX, slug } from "@/lib/gpx";
+import { postNative, useIsNative } from "@/lib/native";
 import { cn } from "@/lib/utils";
 
 export default function Page() {
@@ -41,6 +42,7 @@ function RouteDetail() {
   const [rename, setRename] = useState(false);
   const [del, setDel] = useState(false);
   const segments = useMemo(() => (track ? [track.pts] : []), [track]);
+  const native = useIsNative();
 
   if (loading) return <RouteSkeleton />;
   if (!route || !track) return <NotFound what="Itinéraire" />;
@@ -95,6 +97,11 @@ function RouteDetail() {
           </Link>
           <OfflineDownload route={route} />
         </div>
+        {native && (
+          <Button variant="outline" size="lg" className="-mt-3 mb-6 h-11 w-full" onClick={() => postNative({ type: "route:sendToWatch", route })}>
+            <Watch className="size-5" /> Envoyer sur la montre
+          </Button>
+        )}
 
         <h2 className="mb-2 text-sm font-semibold">Profil altimétrique</h2>
         <ElevationChart samples={samples} onHover={setHoverD} className="mb-6" height={130} />
