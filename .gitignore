@@ -49,3 +49,10 @@ public/vendor/
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# apple
+apple/**/.build/
+apple/**/.swiftpm/
+apple/**/xcuserdata/
+apple/**/DerivedData/
+*.xcuserstate

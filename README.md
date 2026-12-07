@@ -36,6 +36,7 @@ Application de navigation GPS et de suivi d'activités outdoor, dans l'esprit de
 - `viewport-fit=cover` + zones de sécurité, pas de zoom ni de rebond, appui long désactivé sur les boutons.
 - La géolocalisation et le Wake Lock demandent un contexte sécurisé (HTTPS ou `localhost`).
 - Pont natif optionnel (`src/lib/native.ts`) : l'app émet `session:start|pause|resume|stop` et `activity:saved` vers React Native WebView (`window.ReactNativeWebView`), WKWebView (`messageHandlers.trailNav`) ou Android (`TrailNavAndroid`). Utile pour que l'app native garde le GPS actif écran verrouillé, ce qu'une page web ne peut pas faire seule.
+- Dans la webview, la page d'un itinéraire affiche **Envoyer sur la montre** (`route:sendToWatch`). L'app native importe les activités de la montre via `window.trailNavNative.receiveActivity(activity)`.
 
 ## Développement
 
@@ -50,6 +51,25 @@ yarn lint && yarn typecheck
 Pour tester : Itinéraires → **Essayer la démo** (boucle à Chamonix) → Démarrer → menu calques → **Simulation**.
 
 Le dossier `out/` peut être servi par n'importe quel serveur statique ou embarqué dans l'app native.
+
+## iPhone + Apple Watch (`apple/`)
+
+- **TrailNavKit** (Swift Package) : portage Swift du moteur de navigation (parsing GPX, détection des virages, guidage, annonces, enregistrement), avec le même format JSON que l'app web. Tests : `cd apple/TrailNavKit && swift test`.
+- **TrailNav** (iOS 18+) : l'app web dans une WKWebView, plus un onglet *Montre*. Cet onglet permet d'importer un GPX (aussi depuis Fichiers, Mail ou AirDrop), de voir les itinéraires présents sur la montre et les activités reçues.
+- **TrailNavWatch** (watchOS 11+, autonome) :
+  - liste des itinéraires et guidage virage par virage (haptique + voix) ;
+  - alertes hors trace et demi-tour ;
+  - tracé orienté et stats ;
+  - séance HealthKit avec fréquence cardiaque et tracé GPS ;
+  - mode simulation.
+- Synchro : WatchConnectivity (`transferFile`). Les itinéraires vont de l'iPhone vers la montre, les activités de la montre vers l'iPhone, puis dans l'IndexedDB de l'app web.
+
+```sh
+open apple/TrailNav.xcodeproj   # choisir l'équipe de signature sur les deux cibles
+yarn dev                        # l'app iOS charge http://localhost:3000 par défaut (clé TrailNavWebURL de iOS/Info.plist)
+```
+
+Pour la montre en simulateur, il faut le runtime watchOS : Xcode → Settings → Components. Sur un vrai appareil, mets dans `TrailNavWebURL` l'URL de l'export statique déployé.
 
 ## Structure
 
