@@ -1,38 +1,70 @@
 # Trail Nav
 
-Application web de navigation GPS pour la randonnée et le trail : importe une trace GPX et suis-la avec guidage visuel et vocal. Aucune installation, aucun build, tout tourne dans le navigateur.
+Application de navigation GPS et de suivi d'activités outdoor, dans l'esprit de Strava : importe une trace GPX, laisse-toi guider virage par virage (visuel + voix), enregistre tes sorties et retrouve tes stats. Conçue pour tourner dans une **webview** et fonctionner **sans réseau**.
 
 ## Fonctionnalités
 
-- Import d'une trace GPX (bouton ou glisser-déposer), mémorisée pour la prochaine ouverture
-- Cartes IGN Plan, IGN Photo, OpenTopoMap et OSM
-- Suivi de position en temps réel avec la progression sur la trace
-- Instructions de virages avec distance, et guidage vocal (synthèse vocale du navigateur)
-- Alerte hors itinéraire (seuil de 40 m)
-- Statistiques : km faits et restants, D+ restant, altitude
-- Profil altimétrique cliquable
+**Navigation guidée (suivi de GPX)**
+- Bandeau d'instruction : manœuvre, distance, enchaînement « puis… », passage en orange à l'approche
+- Annonces vocales adaptées à la vitesse (anticipée ~45 s avant + au moment du virage), annonce au km avec l'allure
+- Alerte hors itinéraire (seuil réglable) avec flèche et cap pour rejoindre la trace, ligne pointillée vers le point le plus proche
+- Détection du mauvais sens, de l'arrivée, gestion des boucles et allers-retours
+- Carte orientée selon ta direction (vue inclinée) ou nord en haut, suivi automatique / recentrage
+- Vibrations, écran maintenu allumé, D+ restant, distance restante, heure d'arrivée estimée, profil avec progression
 - Mode simulation (×1, ×5, ×20) pour tester sans bouger
-- Écran maintenu allumé pendant la navigation
 
-## Utilisation
+**Enregistrement**
+- Course/trail, randonnée, vélo — allure ou vitesse selon le sport
+- Pause manuelle + pause automatique, filtrage du bruit GPS, splits au km
+- Sauvegarde toutes les 10 s et à la mise en arrière-plan : une activité interrompue (webview tuée, crash) peut être reprise
 
-La géolocalisation et le verrouillage d'écran exigent un contexte sécurisé (HTTPS ou `localhost`). Pour lancer en local :
+**Le reste**
+- Accueil : résumé de la semaine, activités et itinéraires récents
+- Détail d'activité : carte, stats, profil interactif, splits, export GPX, partage, conversion en itinéraire
+- Itinéraires : import GPX (bouton ou glisser-déposer), feuille de route, estimation de durée, export
+- Profil : totaux, 12 dernières semaines, réglages, sauvegarde / restauration JSON
+- Thème clair / sombre, interface responsive (onglets en bas sur mobile, barre latérale sur desktop)
+
+## Hors connexion
+
+- L'app est un **export statique** Next.js ; le service worker (`out/sw.js`, généré au build) pré-cache toutes les pages et assets : elle s'ouvre et fonctionne entièrement sans réseau.
+- Les données (itinéraires, activités, session en cours) sont dans **IndexedDB**, sur l'appareil.
+- Les **cartes** : chaque tuile consultée est mise en cache, et le bouton « Hors ligne » d'un itinéraire télécharge les fonds IGN sur un couloir de 600 m autour de la trace (zooms 10 à 16). Le téléchargement en masse n'est proposé que pour les fonds IGN (OSM et OpenTopoMap l'interdisent).
+
+## Webview
+
+- `viewport-fit=cover` + zones de sécurité, pas de zoom ni de rebond, appui long désactivé sur les boutons.
+- La géolocalisation et le Wake Lock demandent un contexte sécurisé (HTTPS ou `localhost`).
+- Pont natif optionnel (`src/lib/native.ts`) : l'app émet `session:start|pause|resume|stop` et `activity:saved` vers React Native WebView (`window.ReactNativeWebView`), WKWebView (`messageHandlers.trailNav`) ou Android (`TrailNavAndroid`). Utile pour que l'app native garde le GPS actif écran verrouillé, ce qu'une page web ne peut pas faire seule.
+
+## Développement
 
 ```sh
-python3 -m http.server 8000
+yarn install
+yarn dev        # http://localhost:3000 (service worker désactivé en dev)
+yarn build      # export statique dans out/ + génération de out/sw.js
+yarn start      # sert out/ sur http://localhost:3000
+yarn lint && yarn typecheck
 ```
 
-Puis ouvre http://localhost:8000. Pour tester rapidement, importe `demo.gpx` (boucle de démo à Chamonix) et clique sur **Simuler**.
+Pour tester : Itinéraires → **Essayer la démo** (boucle à Chamonix) → Démarrer → menu calques → **Simulation**.
+
+Le dossier `out/` peut être servi par n'importe quel serveur statique ou embarqué dans l'app native.
 
 ## Structure
 
-| Fichier      | Rôle                           |
-|--------------|--------------------------------|
-| `index.html` | Interface                      |
-| `app.js`     | Carte, parsing GPX, navigation |
-| `style.css`  | Styles                         |
-| `demo.gpx`   | Trace de démonstration         |
+| Dossier / fichier | Rôle |
+|---|---|
+| `src/app/` | Pages : accueil, `routes`, `route`, `record` (navigation), `activities`, `activity`, `profile` |
+| `src/lib/nav.ts` | Moteur de guidage (projection sur la trace, virages, hors itinéraire, mauvais sens) et annonces vocales |
+| `src/lib/recorder.ts` | Enregistrement : filtrage GPS, auto-pause, splits |
+| `src/lib/gpx.ts` | Parsing / export GPX, détection des virages, D+ |
+| `src/lib/db.ts` | Stockage IndexedDB |
+| `src/lib/basemaps.ts` | Fonds de carte et téléchargement hors ligne |
+| `src/hooks/use-session.ts` | Session d'activité : GPS, simulation, guidage, persistance |
+| `src/components/nav/` | Écran de navigation (carte, bandeau) |
+| `scripts/` | Copie du worker MapLibre, génération du service worker |
 
 ## Technologies
 
-JavaScript sans framework et [Leaflet](https://leafletjs.com/) 1.9.4, chargé depuis unpkg. Les tuiles viennent de l'IGN Géoportail, d'OpenTopoMap et d'OpenStreetMap, donc une connexion est nécessaire.
+Next.js 16 (App Router, export statique), React 19, Tailwind CSS 4, shadcn/ui (Base UI), MapLibre GL 6, idb. Fonds de carte : IGN Géoplateforme, OpenTopoMap, OpenStreetMap.
