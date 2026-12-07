@@ -69,9 +69,10 @@ private func demo() throws -> Route {
     }
     let tiles = TileMath.corridor(pts, zooms: OfflineMap.zooms, radius: OfflineMap.corridor(z:))
     let byZoom = Dictionary(grouping: tiles, by: \.z).mapValues(\.count)
-    // ≈ 30 Ko/tuile en JPEG → moins de ~25 Mo
-    #expect(tiles.count < 800, "\(tiles.count) tuiles : \(byZoom.sorted { $0.key < $1.key })")
-    #expect(byZoom[17] == nil && byZoom[16, default: 0] > 0 && byZoom[8, default: 0] > 0)
+    // JPEG 0,9 : ≈ 15 Ko en z17 (60 % des tuiles), 20-40 Ko aux autres niveaux → ≈ 20 Mo
+    #expect(tiles.count < 1200, "\(tiles.count) tuiles : \(byZoom.sorted { $0.key < $1.key })")
+    #expect(byZoom[17, default: 0] > 0 && byZoom[8, default: 0] > 0)
+    #expect(byZoom[18] == nil)
 }
 
 @Test func noDataMarkerCountsAsCoveredAndTravelsInPacks() throws {

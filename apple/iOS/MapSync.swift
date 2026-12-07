@@ -65,14 +65,15 @@ final class MapSync {
         }
     }
 
-    /// Ré-encode une tuile PNG en JPEG qualité 0,75 : visuellement identique au poignet,
-    /// environ 2× plus léger pour l'IGN Plan (ombrage du relief). Garde l'original en cas d'échec.
+    /// Ré-encode une tuile PNG en JPEG 0,9 : le 0,75 laissait une texture sur les aplats.
+    /// Pas de HEIC : son décodeur HEVC s'est bloqué sur la montre (simulateur watchOS 27,
+    /// rendu + décodage concurrents). Garde l'original en cas d'échec ou si pas plus petit.
     nonisolated static func jpeg(_ png: Data) -> Data {
         guard let src = CGImageSourceCreateWithData(png as CFData, nil),
               let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return png }
         let out = NSMutableData()
         guard let dst = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil) else { return png }
-        CGImageDestinationAddImage(dst, img, [kCGImageDestinationLossyCompressionQuality: 0.75] as CFDictionary)
+        CGImageDestinationAddImage(dst, img, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
         guard CGImageDestinationFinalize(dst), out.length < png.count else { return png }
         return out as Data
     }

@@ -143,12 +143,16 @@ public struct TileSource: Sendable, Hashable, Identifiable {
 }
 
 /// Niveaux téléchargés pour le hors ligne : vue d'ensemble (≤ 12) sur toute l'emprise,
-/// puis couloir autour de la trace. Au poignet, les zooms 150/300/700 m tombent sur
-/// z16/z15/z14 (≈ 1 px de tuile par point) : z17 ne servirait jamais.
+/// puis couloir autour de la trace. L'écran Retina de la montre a 2 pixels par point :
+/// pour une carte nette, 1 pixel de tuile ≈ 1 pixel d'écran, donc les zooms 150/300/700 m
+/// tombent sur z17/z16/z15.
 public enum OfflineMap {
-    public static let zooms = 8...16
-    /// ±500 m jusqu'à z15, ±350 m à z16 (le zoom le plus serré ne sert qu'au plus près du chemin).
-    public static func corridor(z: Int) -> Double { z >= 16 ? 350 : 500 }
+    public static let zooms = 8...17
+    /// ±500 m jusqu'à z15, ±350 m à z16, ±250 m à z17 (le zoom le plus serré ne sert
+    /// qu'au plus près du chemin ; au-delà, la tuile z16 agrandie prend le relais).
+    public static func corridor(z: Int) -> Double {
+        switch z { case ...15: 500; case 16: 350; default: 250 }
+    }
 
     public static func tiles(for route: Route) -> [TileID] {
         TileMath.corridor(route.rawPoints.map { LatLon(lat: $0.lat, lon: $0.lon) }, zooms: zooms, radius: corridor(z:))

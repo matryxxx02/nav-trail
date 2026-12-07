@@ -18,11 +18,13 @@ struct TrackView: View {
     var showMap = true
 
     @Environment(TileProvider.self) private var tiles
+    /// pixels physiques par point (2 sur toutes les montres actuelles)
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         GeometryReader { geo in
             // vue d'ensemble : on descend jusqu'à z8 pour les longs itinéraires
-            let vp = Viewport(track: track, position: position, heading: heading, mode: mode, size: geo.size, zooms: OfflineMap.zooms)
+            let vp = Viewport(track: track, position: position, heading: heading, mode: mode, size: geo.size, zooms: OfflineMap.zooms, pixelScale: displayScale)
             // lu ici pour que l'arrivée d'une tuile redessine le Canvas
             let _ = tiles.images.count
             Canvas { ctx, size in
@@ -152,7 +154,7 @@ struct Viewport {
     let origin: CGPoint
     let visibleTiles: [TileID]
 
-    init(track: Track, position: LatLon?, heading: Double?, mode: TrackView.Mode, size: CGSize, zooms: ClosedRange<Int>) {
+    init(track: Track, position: LatLon?, heading: Double?, mode: TrackView.Mode, size: CGSize, zooms: ClosedRange<Int>, pixelScale: Double = 2) {
         let pts = track.pts
         let w = max(size.width, 1), h = max(size.height, 1)
         let ref = 17
@@ -206,7 +208,9 @@ struct Viewport {
             }
             return (center, scale, list)
         }
-        var zz = TileMath.zoom(forMetersPerPoint: metersPerPoint, lat: lat, range: zooms)
+        // niveau où 1 pixel de tuile ≈ 1 pixel d'écran (et non 1 point : la carte serait
+        // agrandie 2× sur l'écran Retina, donc floue)
+        var zz = TileMath.zoom(forMetersPerPoint: metersPerPoint / max(pixelScale, 1), lat: lat, range: zooms)
         var l = layout(zz)
         while l.tiles.count > Self.maxTiles, zz > zooms.lowerBound {
             zz -= 1

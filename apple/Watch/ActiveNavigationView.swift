@@ -153,6 +153,7 @@ struct TracePage: View {
                     HStack(alignment: .bottom) {
                         Text("\(Int(radii[zoom])) m")
                             .font(.caption2.weight(.semibold))
+                            .fixedSize()
                             .padding(.horizontal, 6).padding(.vertical, 2)
                             .background(.black.opacity(0.6), in: Capsule())
                         Spacer(minLength: 4)
