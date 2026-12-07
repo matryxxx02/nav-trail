@@ -11,7 +11,7 @@ struct RouteListView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Image(systemName: "iphone.and.arrow.forward")
                             .font(.title2)
-                            .foregroundStyle(Color.trailOrange)
+                            .foregroundStyle(Color.trailGreen)
                         Text("Aucun itinéraire")
                             .font(.headline)
                         Text("Envoie un GPX depuis l'app Trail Nav sur ton iPhone.")

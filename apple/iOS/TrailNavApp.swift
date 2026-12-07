@@ -17,13 +17,18 @@ struct TrailNavApp: App {
             ContentView()
                 .environment(store)
                 .environment(connector)
-                .tint(.trailOrange)
+                .tint(.trailGreen)
         }
     }
 }
 
 extension Color {
-    static let trailOrange = Color(red: 0.99, green: 0.32, blue: 0)
+    /// vert bouteille de l'interface, plus clair en mode sombre pour rester lisible
+    static let trailGreen = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0x35 / 255, green: 0x8E / 255, blue: 0x61 / 255, alpha: 1)
+        : UIColor(red: 0x1C / 255, green: 0x5E / 255, blue: 0x3D / 255, alpha: 1) })
+    /// trace : magenta, ressort sur la forêt ; le vert est réservé à l'interface
+    static let trailTrack = Color(red: 0xE6 / 255, green: 0, blue: 0x7E / 255)
 }
 
 /// URL de l'app web : réglable dans l'onglet Montre ; par défaut celle de l'Info.plist

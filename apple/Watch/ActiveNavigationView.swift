@@ -84,9 +84,9 @@ struct GuidancePage: View {
                     .padding(.horizontal, 8).padding(.vertical, 2)
                     .background(.white.opacity(0.2), in: Capsule())
             }
-            let urgent = background(g) == .trailOrange
+            let urgent = background(g) == .trailGreenDeep
             ProgressView(value: min(1, g.progress))
-                .tint(urgent ? .white : .trailOrange)
+                .tint(urgent ? .white : .trailGreen)
                 .padding(.horizontal, 20).padding(.top, 2)
             Text("Reste \(Format.km(g.remaining)) km")
                 .font(.caption2)
@@ -100,7 +100,7 @@ struct GuidancePage: View {
         if g.arrived { return .green }
         if g.offRoute { return .red }
         if g.wrongWay { return .orange }
-        if g.distToNext < 50, g.next?.maneuver != .arrive { return .trailOrange }
+        if g.distToNext < 50, g.next?.maneuver != .arrive { return .trailGreenDeep }
         return .black
     }
 }

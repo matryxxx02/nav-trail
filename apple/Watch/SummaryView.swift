@@ -13,7 +13,7 @@ struct SummaryView: View {
                 if let a = session.result {
                     Label("Bravo !", systemImage: "checkmark.seal.fill")
                         .font(.headline)
-                        .foregroundStyle(Color.trailOrange)
+                        .foregroundStyle(Color.trailGreen)
                     Text(a.name).font(.footnote).foregroundStyle(.secondary)
                     Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                         GridRow {
@@ -38,7 +38,7 @@ struct SummaryView: View {
                 }
                 Button("Terminé") { session.reset() }
                     .buttonStyle(.borderedProminent)
-                    .tint(.trailOrange)
+                    .tint(.trailGreen)
                     .frame(maxWidth: .infinity)
             }
         }

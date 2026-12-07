@@ -152,7 +152,7 @@ struct RouteThumb: View {
                 let c = CGPoint(x: ox + (pt.lon - lons.min()!) * k * s, y: oy + (lats.max()! - pt.lat) * s)
                 if i == 0 { p.move(to: c) } else { p.addLine(to: c) }
             }
-            ctx.stroke(p, with: .color(.trailOrange), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            ctx.stroke(p, with: .color(.trailTrack), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         }
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
     }

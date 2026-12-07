@@ -5,7 +5,7 @@ Application de navigation GPS et de suivi d'activités outdoor, dans l'esprit de
 ## Fonctionnalités
 
 **Navigation guidée (suivi de GPX)**
-- Bandeau d'instruction : manœuvre, distance, enchaînement « puis… », passage en orange à l'approche
+- Bandeau d'instruction : manœuvre, distance, enchaînement « puis… », passage en vert à l'approche
 - Annonces vocales adaptées à la vitesse (anticipée ~45 s avant + au moment du virage), annonce au km avec l'allure
 - Alerte hors itinéraire (seuil réglable) avec flèche et cap pour rejoindre la trace, ligne pointillée vers le point le plus proche
 - Détection du mauvais sens, de l'arrivée, gestion des boucles et allers-retours

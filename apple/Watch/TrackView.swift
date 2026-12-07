@@ -88,7 +88,7 @@ struct TrackView: View {
         // liseré sombre sur la carte claire, clair sans carte
         ctx.stroke(all, with: .color(showMap ? .black.opacity(0.55) : .white.opacity(0.9)),
                    style: StrokeStyle(lineWidth: width + 3, lineCap: .round, lineJoin: .round))
-        ctx.stroke(all, with: .color(.trailOrange), style: style)
+        ctx.stroke(all, with: .color(.trailTrack), style: style)
         if along > 0 {
             ctx.stroke(path(pts.filter { $0.d <= along }.map { ($0.lat, $0.lon) }), with: .color(.gray), style: style)
         }
@@ -101,7 +101,7 @@ struct TrackView: View {
                 let p = project(t.lat, t.lon)
                 let r = CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)
                 ctx.fill(Path(ellipseIn: r), with: .color(.white))
-                ctx.stroke(Path(ellipseIn: r), with: .color(.trailOrange), lineWidth: 2)
+                ctx.stroke(Path(ellipseIn: r), with: .color(.trailTrack), lineWidth: 2)
             }
         }
         // départ / arrivée

@@ -36,7 +36,7 @@ struct RouteDetailView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.trailOrange)
+                .tint(.trailGreen)
 
                 // style liste : une roue capterait le défilement de l'écran
                 Picker("Sport", selection: $typeRaw) {
@@ -103,7 +103,7 @@ struct OfflineMapRow: View {
         case .downloading(let p):
             VStack(alignment: .leading, spacing: 4) {
                 Text("Téléchargement de la carte").font(.footnote)
-                ProgressView(value: p).tint(.trailOrange)
+                ProgressView(value: p).tint(.trailGreen)
             }
         case .failed(let msg):
             Button { status.download() } label: {

@@ -21,7 +21,7 @@ struct TrailNavWatchApp: App {
                 .environment(connector)
                 .environment(session)
                 .environment(tiles)
-                .tint(.trailOrange)
+                .tint(.trailGreen)
         }
         // réveil en arrière-plan pour recevoir itinéraires et cartes envoyés par l'iPhone
         .backgroundTask(.watchConnectivity) {
@@ -31,7 +31,12 @@ struct TrailNavWatchApp: App {
 }
 
 extension Color {
-    static let trailOrange = Color(red: 0.99, green: 0.32, blue: 0)
+    /// vert bouteille de l'interface, éclairci pour rester lisible sur le fond noir de la montre
+    static let trailGreen = Color(red: 0x35 / 255, green: 0x8E / 255, blue: 0x61 / 255)
+    /// vert bouteille plein, pour les fonds sous du texte blanc (bandeau à l'approche d'un virage)
+    static let trailGreenDeep = Color(red: 0x1C / 255, green: 0x5E / 255, blue: 0x3D / 255)
+    /// trace : magenta, ressort sur la forêt et le fond IGN ; le vert est réservé à l'interface
+    static let trailTrack = Color(red: 0xE6 / 255, green: 0, blue: 0x7E / 255)
 }
 
 struct RootView: View {

@@ -41,7 +41,7 @@ struct AppleTrackMap: View {
             MapPolyline(coordinates: coords)
                 .stroke(.black.opacity(0.5), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
             MapPolyline(coordinates: coords)
-                .stroke(Color.trailOrange, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+                .stroke(Color.trailTrack, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
             if walked.count > 1 {
                 MapPolyline(coordinates: walked)
                     .stroke(.gray, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
@@ -53,7 +53,7 @@ struct AppleTrackMap: View {
             ForEach(Array(track.turns.enumerated()), id: \.offset) { _, t in
                 if t.maneuver != .arrive {
                     Annotation("", coordinate: CLLocationCoordinate2D(latitude: t.lat, longitude: t.lon), anchor: .center) {
-                        Circle().fill(.white).stroke(Color.trailOrange, lineWidth: 2).frame(width: 8, height: 8)
+                        Circle().fill(.white).stroke(Color.trailTrack, lineWidth: 2).frame(width: 8, height: 8)
                     }
                 }
             }
@@ -111,7 +111,7 @@ struct PositionArrow: View {
 }
 
 /// Bandeau d'instruction au-dessus de la carte (façon Plans) : prochaine action,
-/// distance, consigne ; rouge hors itinéraire, orange à l'approche du virage.
+/// distance, consigne ; rouge hors itinéraire, vert à l'approche du virage.
 struct GuidanceBanner: View {
     let g: GuideState
 
@@ -170,7 +170,7 @@ struct GuidanceBanner: View {
         if g.arrived { return .green }
         if g.offRoute { return .red }
         if g.wrongWay { return .orange }
-        if g.distToNext < 50, g.next?.maneuver != .arrive { return .trailOrange }
+        if g.distToNext < 50, g.next?.maneuver != .arrive { return .trailGreenDeep }
         return .black
     }
 }
