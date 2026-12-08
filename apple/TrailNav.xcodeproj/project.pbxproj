@@ -7,43 +7,29 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		103883B004783090CB27519B = {
-			isa = PBXBuildFile;
-			fileRef = "8EA415DD4C584428CDD94340";
-			settings = {
-				ATTRIBUTES = (
-					RemoveHeadersOnCopy,
-				);
-			};
-		};
-		2C8671185C223400DC73B84E = {
-			isa = PBXBuildFile;
-			productRef = "85E6005C072E02CA4D609662";
-		};
-		B38855A65C9B10755B4321CB = {
-			isa = PBXBuildFile;
-			productRef = "67EA8B5F029D0D1FA24BC9C7";
-		};
+		103883B004783090CB27519B /* TrailNavWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 8EA415DD4C584428CDD94340 /* TrailNavWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2C8671185C223400DC73B84E /* TrailNavKit in Frameworks */ = {isa = PBXBuildFile; productRef = 85E6005C072E02CA4D609662 /* TrailNavKit */; };
+		B38855A65C9B10755B4321CB /* TrailNavKit in Frameworks */ = {isa = PBXBuildFile; productRef = 67EA8B5F029D0D1FA24BC9C7 /* TrailNavKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		4EF55BB39F25897B80ED6423 = {
+		4EF55BB39F25897B80ED6423 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = "46F86FAA6BBF9AC94A7E4595";
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = "6A3E86F153968EFFFE4AAA15";
+			remoteGlobalIDString = 6A3E86F153968EFFFE4AAA15;
 			remoteInfo = TrailNavWatch;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		3A3E1CFE6A515520D01D5F58 = {
+		3A3E1CFE6A515520D01D5F58 /* Embed Watch Content */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
 			dstSubfolderSpec = 16;
 			files = (
-				"103883B004783090CB27519B",
+				103883B004783090CB27519B /* TrailNavWatch.app in Embed Watch Content */,
 			);
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -51,59 +37,41 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		4C974338B440C5139B77350A = {
-			isa = PBXFileReference;
-			lastKnownFileType = wrapper;
-			path = TrailNavKit;
-			sourceTree = "<group>";
-		};
-		8EA415DD4C584428CDD94340 = {
-			isa = PBXFileReference;
-			explicitFileType = wrapper.application;
-			includeInIndex = 0;
-			path = TrailNavWatch.app;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		E4737F13C3BED1EA7E812819 = {
-			isa = PBXFileReference;
-			explicitFileType = wrapper.application;
-			includeInIndex = 0;
-			path = TrailNav.app;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
+		4C974338B440C5139B77350A /* TrailNavKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = TrailNavKit; sourceTree = "<group>"; };
+		8EA415DD4C584428CDD94340 /* TrailNavWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TrailNavWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E4737F13C3BED1EA7E812819 /* TrailNav.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TrailNav.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		098BC26D73A566DC2186C325 = {
+		098BC26D73A566DC2186C325 /* Exceptions for "iOS" folder in "TrailNav" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = "44B2660C66F99A6C42B3DE11";
+			target = 44B2660C66F99A6C42B3DE11 /* TrailNav */;
 		};
-		C5F116EAE8D55E59E27BCB58 = {
+		C5F116EAE8D55E59E27BCB58 /* Exceptions for "Watch" folder in "TrailNavWatch" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
-				TrailNavWatch.entitlements,
 			);
-			target = "6A3E86F153968EFFFE4AAA15";
+			target = 6A3E86F153968EFFFE4AAA15 /* TrailNavWatch */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		0A3F1D3AA448E17AA934CC8A = {
+		0A3F1D3AA448E17AA934CC8A /* iOS */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				"098BC26D73A566DC2186C325",
+				098BC26D73A566DC2186C325 /* Exceptions for "iOS" folder in "TrailNav" target */,
 			);
 			path = iOS;
 			sourceTree = "<group>";
 		};
-		FE39E5BEEB4FD2A4A39C1D75 = {
+		FE39E5BEEB4FD2A4A39C1D75 /* Watch */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				C5F116EAE8D55E59E27BCB58,
+				C5F116EAE8D55E59E27BCB58 /* Exceptions for "Watch" folder in "TrailNavWatch" target */,
 			);
 			path = Watch;
 			sourceTree = "<group>";
@@ -111,30 +79,30 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		272DBA936A11AD3AAAFA8A75 = {
+		272DBA936A11AD3AAAFA8A75 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				"2C8671185C223400DC73B84E",
+				2C8671185C223400DC73B84E /* TrailNavKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		DFF604A2D4B6539369CC3EEE = {
+		DFF604A2D4B6539369CC3EEE /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B38855A65C9B10755B4321CB,
+				B38855A65C9B10755B4321CB /* TrailNavKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		86024CAD1E83101D97359D73 = {
+		86024CAD1E83101D97359D73 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				E4737F13C3BED1EA7E812819,
-				"8EA415DD4C584428CDD94340",
+				E4737F13C3BED1EA7E812819 /* TrailNav.app */,
+				8EA415DD4C584428CDD94340 /* TrailNavWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -142,114 +110,114 @@
 		8D3FC6DB5D0827F168A73277 = {
 			isa = PBXGroup;
 			children = (
-				"0A3F1D3AA448E17AA934CC8A",
-				FE39E5BEEB4FD2A4A39C1D75,
-				"4C974338B440C5139B77350A",
-				"86024CAD1E83101D97359D73",
+				0A3F1D3AA448E17AA934CC8A /* iOS */,
+				FE39E5BEEB4FD2A4A39C1D75 /* Watch */,
+				4C974338B440C5139B77350A /* TrailNavKit */,
+				86024CAD1E83101D97359D73 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		44B2660C66F99A6C42B3DE11 = {
+		44B2660C66F99A6C42B3DE11 /* TrailNav */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = "54B689C0116FC23BEBAFF014";
+			buildConfigurationList = 54B689C0116FC23BEBAFF014 /* Build configuration list for PBXNativeTarget "TrailNav" */;
 			buildPhases = (
-				B0D5C9E00AAF0E5F46D55A8C,
-				DFF604A2D4B6539369CC3EEE,
-				"27072AD013C2DD5D6CC7270A",
-				"3A3E1CFE6A515520D01D5F58",
+				B0D5C9E00AAF0E5F46D55A8C /* Sources */,
+				DFF604A2D4B6539369CC3EEE /* Frameworks */,
+				27072AD013C2DD5D6CC7270A /* Resources */,
+				3A3E1CFE6A515520D01D5F58 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				DF9B0E967445328C90B4E440,
+				DF9B0E967445328C90B4E440 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				"0A3F1D3AA448E17AA934CC8A",
+				0A3F1D3AA448E17AA934CC8A /* iOS */,
 			);
 			name = TrailNav;
 			packageProductDependencies = (
-				"67EA8B5F029D0D1FA24BC9C7",
+				67EA8B5F029D0D1FA24BC9C7 /* TrailNavKit */,
 			);
 			productName = TrailNav;
-			productReference = E4737F13C3BED1EA7E812819;
+			productReference = E4737F13C3BED1EA7E812819 /* TrailNav.app */;
 			productType = "com.apple.product-type.application";
 		};
-		6A3E86F153968EFFFE4AAA15 = {
+		6A3E86F153968EFFFE4AAA15 /* TrailNavWatch */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = AE5A075F2A6217DE428E6B4A;
+			buildConfigurationList = AE5A075F2A6217DE428E6B4A /* Build configuration list for PBXNativeTarget "TrailNavWatch" */;
 			buildPhases = (
-				"2E81327430080FA1C62D57F6",
-				"272DBA936A11AD3AAAFA8A75",
-				"8577DF8DD18A62303240B73D",
+				2E81327430080FA1C62D57F6 /* Sources */,
+				272DBA936A11AD3AAAFA8A75 /* Frameworks */,
+				8577DF8DD18A62303240B73D /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				FE39E5BEEB4FD2A4A39C1D75,
+				FE39E5BEEB4FD2A4A39C1D75 /* Watch */,
 			);
 			name = TrailNavWatch;
 			packageProductDependencies = (
-				"85E6005C072E02CA4D609662",
+				85E6005C072E02CA4D609662 /* TrailNavKit */,
 			);
 			productName = TrailNavWatch;
-			productReference = "8EA415DD4C584428CDD94340";
+			productReference = 8EA415DD4C584428CDD94340 /* TrailNavWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		46F86FAA6BBF9AC94A7E4595 = {
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2720;
 				LastUpgradeCheck = 2720;
 				TargetAttributes = {
-					"44B2660C66F99A6C42B3DE11" = {
-						CreatedOnToolsVersion = "27.2";
+					44B2660C66F99A6C42B3DE11 = {
+						CreatedOnToolsVersion = 27.2;
 					};
-					"6A3E86F153968EFFFE4AAA15" = {
-						CreatedOnToolsVersion = "27.2";
+					6A3E86F153968EFFFE4AAA15 = {
+						CreatedOnToolsVersion = 27.2;
 					};
 				};
 			};
-			buildConfigurationList = "32D42B6A09FA42C6EFFC8E0F";
+			buildConfigurationList = 32D42B6A09FA42C6EFFC8E0F /* Build configuration list for PBXProject "TrailNav" */;
 			developmentRegion = fr;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				fr,
 				Base,
 			);
-			mainGroup = "8D3FC6DB5D0827F168A73277";
+			mainGroup = 8D3FC6DB5D0827F168A73277;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				"54637C4ED93ABD7D95927C3E",
+				54637C4ED93ABD7D95927C3E /* XCLocalSwiftPackageReference "TrailNavKit" */,
 			);
 			preferredProjectObjectVersion = 77;
-			productRefGroup = "86024CAD1E83101D97359D73";
+			productRefGroup = 86024CAD1E83101D97359D73 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				"44B2660C66F99A6C42B3DE11",
-				"6A3E86F153968EFFFE4AAA15",
+				44B2660C66F99A6C42B3DE11 /* TrailNav */,
+				6A3E86F153968EFFFE4AAA15 /* TrailNavWatch */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		27072AD013C2DD5D6CC7270A = {
+		27072AD013C2DD5D6CC7270A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		8577DF8DD18A62303240B73D = {
+		8577DF8DD18A62303240B73D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -259,14 +227,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		2E81327430080FA1C62D57F6 = {
+		2E81327430080FA1C62D57F6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B0D5C9E00AAF0E5F46D55A8C = {
+		B0D5C9E00AAF0E5F46D55A8C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -276,21 +244,22 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		DF9B0E967445328C90B4E440 = {
+		DF9B0E967445328C90B4E440 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = "6A3E86F153968EFFFE4AAA15";
-			targetProxy = "4EF55BB39F25897B80ED6423";
+			target = 6A3E86F153968EFFFE4AAA15 /* TrailNavWatch */;
+			targetProxy = 4EF55BB39F25897B80ED6423 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		2F9F394E857F78F2230E31F2 = {
+		2F9F394E857F78F2230E31F2 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Watch/TrailNavWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2YPZ2MD97Z;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Watch/Info.plist;
@@ -300,18 +269,21 @@
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Trail Nav utilise ta position pour te guider sur l'itinéraire et enregistrer ta sortie.";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.trailnav.app;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = "1.0";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.trailnav.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
-				WATCHOS_DEPLOYMENT_TARGET = "11.0";
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
 			};
 			name = Debug;
 		};
-		39449EDF7B151AF1BDA56BF2 = {
+		39449EDF7B151AF1BDA56BF2 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -319,22 +291,22 @@
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				SWIFT_VERSION = "6.0";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				DEBUG_INFORMATION_FORMAT = dwarf;
-				ENABLE_TESTABILITY = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
-		453FF012BC101FA2B9706FEF = {
+		453FF012BC101FA2B9706FEF /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -342,24 +314,28 @@
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				SWIFT_VERSION = "6.0";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
-		5A19589BADB49C4E4F986E76 = {
+		5A19589BADB49C4E4F986E76 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = 2YPZ2MD97Z;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iOS/Info.plist;
@@ -368,26 +344,32 @@
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Trail Nav utilise ta position pour te guider sur l'itinéraire et enregistrer ta sortie.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = "1.0";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.trailnav.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = trailbnav;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
-		65A4DC7FA84F275A65C8DCEE = {
+		65A4DC7FA84F275A65C8DCEE /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Watch/TrailNavWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2YPZ2MD97Z;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Watch/Info.plist;
@@ -397,23 +379,30 @@
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Trail Nav utilise ta position pour te guider sur l'itinéraire et enregistrer ta sortie.";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.trailnav.app;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = "1.0";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.trailnav.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
-				WATCHOS_DEPLOYMENT_TARGET = "11.0";
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
 			};
 			name = Release;
 		};
-		C01AB7AE435CC9BA19C6C616 = {
+		C01AB7AE435CC9BA19C6C616 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = 2YPZ2MD97Z;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iOS/Info.plist;
@@ -422,13 +411,18 @@
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Trail Nav utilise ta position pour te guider sur l'itinéraire et enregistrer ta sortie.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = "1.0";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.trailnav.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = trailbnav;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -438,29 +432,29 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		32D42B6A09FA42C6EFFC8E0F = {
+		32D42B6A09FA42C6EFFC8E0F /* Build configuration list for PBXProject "TrailNav" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				"39449EDF7B151AF1BDA56BF2",
-				"453FF012BC101FA2B9706FEF",
+				39449EDF7B151AF1BDA56BF2 /* Debug */,
+				453FF012BC101FA2B9706FEF /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		54B689C0116FC23BEBAFF014 = {
+		54B689C0116FC23BEBAFF014 /* Build configuration list for PBXNativeTarget "TrailNav" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C01AB7AE435CC9BA19C6C616,
-				"5A19589BADB49C4E4F986E76",
+				C01AB7AE435CC9BA19C6C616 /* Debug */,
+				5A19589BADB49C4E4F986E76 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		AE5A075F2A6217DE428E6B4A = {
+		AE5A075F2A6217DE428E6B4A /* Build configuration list for PBXNativeTarget "TrailNavWatch" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				"2F9F394E857F78F2230E31F2",
-				"65A4DC7FA84F275A65C8DCEE",
+				2F9F394E857F78F2230E31F2 /* Debug */,
+				65A4DC7FA84F275A65C8DCEE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -468,24 +462,24 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		54637C4ED93ABD7D95927C3E = {
+		54637C4ED93ABD7D95927C3E /* XCLocalSwiftPackageReference "TrailNavKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = TrailNavKit;
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		67EA8B5F029D0D1FA24BC9C7 = {
+		67EA8B5F029D0D1FA24BC9C7 /* TrailNavKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = "54637C4ED93ABD7D95927C3E";
+			package = 54637C4ED93ABD7D95927C3E /* XCLocalSwiftPackageReference "TrailNavKit" */;
 			productName = TrailNavKit;
 		};
-		85E6005C072E02CA4D609662 = {
+		85E6005C072E02CA4D609662 /* TrailNavKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = "54637C4ED93ABD7D95927C3E";
+			package = 54637C4ED93ABD7D95927C3E /* XCLocalSwiftPackageReference "TrailNavKit" */;
 			productName = TrailNavKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = 46F86FAA6BBF9AC94A7E4595;
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
 }

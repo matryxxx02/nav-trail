@@ -60,7 +60,6 @@ export default function GeneratePage() {
     setLine(map, "segs", [], { color: SEGMENT, width: 3, opacity: 0.6 });
     setLine(map, "segs-on", [], { color: SEGMENT, width: 6 });
     setLine(map, "gen", [], { width: 5 });
-    setPoints(map, "via", [], 4);
     setPoints(map, "start", []);
     const onClick = (e: MapMouseEvent) => setStart({ lat: e.lngLat.lat, lon: e.lngLat.lng });
     map.on("click", onClick);
@@ -76,7 +75,6 @@ export default function GeneratePage() {
   useEffect(() => {
     if (!map) return;
     setLine(map, "gen", result ? result.points.map((p) => [p[1], p[0]] as [number, number]) : [], { width: 5 });
-    setPoints(map, "via", result ? result.via.map((p) => ({ ...p, color: "#fff" })) : [], 4);
   }, [map, result]);
 
   useEffect(() => {

@@ -17,6 +17,8 @@ export type Route = {
   gain: number;
   loss: number;
   offline?: { basemap: string; tiles: number; bytes: number; at: number };
+  /** dernière modification (ms), pour la synchronisation */
+  updatedAt?: number;
 };
 
 export type Activity = {
@@ -38,4 +40,6 @@ export type Activity = {
   routeName?: string;
   /** part de l'itinéraire suivi réalisée (0-1) */
   routeCompletion?: number;
+  /** dernière modification (ms), pour la synchronisation */
+  updatedAt?: number;
 };

@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "trail-nav (prod)", "runtimeExecutable": "npx", "runtimeArgs": ["-y", "serve", "out", "-l", "4173"], "port": 4173 },
+    { "name": "trail-nav (dev)", "runtimeExecutable": "yarn", "runtimeArgs": ["dev"], "port": 3000 }
+  ]
+}

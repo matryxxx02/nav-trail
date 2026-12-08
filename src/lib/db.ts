@@ -47,13 +47,16 @@ export async function listRoutes() {
 export async function getRoute(id: string) {
   return (await db()).get("routes", id);
 }
-export async function saveRoute(r: Route) {
-  await (await db()).put("routes", r);
+/** `fromSync` : copie venue de Supabase, on garde sa date de modification. */
+export async function saveRoute(r: Route, { fromSync = false } = {}) {
+  const v = fromSync ? r : { ...r, updatedAt: Date.now() };
+  await (await db()).put("routes", v);
   changed("routes");
-  return r;
+  return v;
 }
 export async function deleteRoute(id: string) {
   await (await db()).delete("routes", id);
+  await markDeleted("routes", id);
   changed("routes");
 }
 
@@ -64,14 +67,29 @@ export async function listActivities() {
 export async function getActivity(id: string) {
   return (await db()).get("activities", id);
 }
-export async function saveActivity(a: Activity) {
-  await (await db()).put("activities", a);
+export async function saveActivity(a: Activity, { fromSync = false } = {}) {
+  const v = fromSync ? a : { ...a, updatedAt: Date.now() };
+  await (await db()).put("activities", v);
   changed("activities");
-  return a;
+  return v;
 }
 export async function deleteActivity(id: string) {
   await (await db()).delete("activities", id);
+  await markDeleted("activities", id);
   changed("activities");
+}
+
+// --- Suppressions à reporter sur Supabase à la prochaine synchronisation
+export type Deleted = { store: "routes" | "activities"; id: string };
+const DELETED_KEY = "sync:deleted";
+async function markDeleted(store: Deleted["store"], id: string) {
+  const list = (await kvGet<Deleted[]>(DELETED_KEY)) ?? [];
+  await kvSet(DELETED_KEY, [...list, { store, id }]);
+}
+export const listDeleted = async () => (await kvGet<Deleted[]>(DELETED_KEY)) ?? [];
+export async function clearDeleted(done: Deleted[]) {
+  const list = await listDeleted();
+  await kvSet(DELETED_KEY, list.filter((d) => !done.some((x) => x.store === d.store && x.id === d.id)));
 }
 
 // --- Clé / valeur (enregistrement en cours, etc.)

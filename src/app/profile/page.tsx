@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { DatabaseBackup, HardDrive, Trash2, Upload } from "lucide-react";
 import { Stat } from "@/components/cards";
 import { ConfirmDialog } from "@/components/dialogs";
+import { OnlineProfile, ProfilesList } from "@/components/online-profile";
 import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,7 @@ import { listActivities, listRoutes, saveActivity, saveRoute } from "@/lib/db";
 import { ACTIVITY_LABEL, fmtBytes, fmtDuration, fmtKm } from "@/lib/format";
 import { downloadText } from "@/lib/gpx";
 import { useSettings } from "@/lib/settings";
+import { useSync } from "@/lib/sync";
 import { sum, weekly } from "@/lib/stats";
 import type { Activity, ActivityType, Route } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -26,6 +28,7 @@ export default function ProfilePage() {
   const { data: acts } = useActivities();
   const { data: routes } = useRoutes();
   const [s, update] = useSettings();
+  const sync = useSync();
   const { theme, setTheme } = useTheme();
   const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
   const [clearTiles, setClearTiles] = useState(false);
@@ -59,6 +62,8 @@ export default function ProfilePage() {
     <div className="mx-auto w-full max-w-3xl px-4 py-5 md:py-8">
       <PageHeader title="Profil" />
 
+      <OnlineProfile />
+
       <section className="mb-6 rounded-3xl border bg-card p-5">
         <h2 className="mb-4 font-semibold">Depuis le début</h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -79,6 +84,8 @@ export default function ProfilePage() {
           ))}
         </div>
       </section>
+
+      <ProfilesList />
 
       <Section title="Réglages">
         <Row label="Prénom" hint="Affiché sur l'accueil et tes activités">
@@ -155,7 +162,7 @@ export default function ProfilePage() {
       </Section>
 
       <p className="mt-8 text-center text-xs text-muted-foreground">
-        Trail Nav · données stockées uniquement sur cet appareil
+        Trail Nav · données stockées sur cet appareil{sync.profile ? ", avec une copie en ligne" : ""}
       </p>
 
       <ConfirmDialog

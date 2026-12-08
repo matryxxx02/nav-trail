@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Activity, Home, Map, Plus, User, WifiOff } from "lucide-react";
 import { useOnline } from "@/hooks/use-online";
 import { registerNativeReceiver } from "@/lib/native";
+import { startAutoSync } from "@/lib/sync";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -26,6 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const online = useOnline();
   useServiceWorker();
   useEffect(registerNativeReceiver, []);
+  useEffect(startAutoSync, []);
 
   if (fullscreen) return <>{children}</>;
 

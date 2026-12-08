@@ -2,6 +2,7 @@
 
 import { bearing, distance, offset, type LatLon } from "./geo";
 import { buildTrack } from "./gpx";
+import { trimSpurs } from "./spurs";
 import type { StravaSegment } from "./strava";
 import type { ActivityType, RawPoint } from "./types";
 
@@ -11,8 +12,9 @@ import type { ActivityType, RawPoint } from "./types";
  * Le routage passe par BRouter (brouter.de), un calculateur libre basé sur
  * OpenStreetMap, avec des profils randonnée et vélo qui préfèrent sentiers et
  * petites routes. On place quelques points de passage autour du départ, BRouter
- * relie le tout par les chemins, puis on ajuste la taille de la boucle pour
- * approcher la distance voulue. Avec des segments Strava, la boucle passe par
+ * relie le tout par les chemins, on retire les allers-retours faits pour toucher
+ * un point mal placé, puis on ajuste la taille de la boucle pour approcher la
+ * distance voulue : sans ces bouts, la boucle s'agrandit et va plus loin. Avec des segments Strava, la boucle passe par
  * chacun d'eux dans leur sens.
  */
 
@@ -59,7 +61,9 @@ async function brouter(points: LatLon[], type: ActivityType, signal?: AbortSigna
   return gj.features[0].geometry.coordinates.map(([lon, lat, ele]) => [lat, lon, ele ?? null]);
 }
 
-function summarize(points: RawPoint[], via: LatLon[]): Generated {
+/** Trace finale : sans les allers-retours faits pour toucher un point de passage. */
+function summarize(raw: RawPoint[], via: LatLon[]): Generated {
+  const points = trimSpurs(raw);
   const t = buildTrack(points);
   return { points, distance: t.total, gain: t.gain, loss: t.loss, via };
 }
