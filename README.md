@@ -37,20 +37,19 @@ Application de navigation GPS et de suivi d'activités outdoor, dans l'esprit de
 - Les données (itinéraires, activités, session en cours) sont dans **IndexedDB**, sur l'appareil.
 - Les **cartes** : chaque tuile consultée est mise en cache, et le bouton « Hors ligne » d'un itinéraire télécharge les fonds IGN sur un couloir de 600 m autour de la trace (zooms 10 à 16). Le téléchargement en masse n'est proposé que pour les fonds IGN (OSM et OpenTopoMap l'interdisent).
 
-## Profils en ligne (Supabase)
+## Profils et comptes (Supabase)
 
-Première étape avant de vrais comptes : un profil (nom, sport, couleur) et une copie en ligne des itinéraires et activités. Sans configuration, l'app reste 100 % locale comme avant.
+Un compte e-mail + mot de passe, un profil public (nom, couleur) et une copie en ligne des itinéraires et activités. Sans configuration, l'app reste 100 % locale comme avant.
 
-- **Session :** chaque appareil ouvre une session **anonyme** Supabase. Le profil et les données appartiennent à cet utilisateur anonyme. Plus tard, relier la session à un e-mail ou à Apple en fera un vrai compte, avec le même identifiant : rien à migrer.
-- **Données :** IndexedDB reste la source. Une fois le profil créé (page Profil), l'app synchronise au lancement, au retour du réseau et après chaque modification. Elle envoie ce qui est plus récent sur l'appareil, récupère ce qui est plus récent en ligne et reporte les suppressions.
-- **Visibilité :** les profils (nom, sport, totaux) sont visibles par tous ; itinéraires et activités ne sont lisibles que par leur propriétaire (règles RLS dans `supabase/migrations/`).
-- **Limite actuelle :** une session anonyme est liée à un appareil (et à un navigateur). Sur un autre appareil, ou si les données du navigateur sont effacées, on repart d'un nouveau profil, jusqu'à l'arrivée des comptes.
+- **Compte :** création ou connexion depuis la page Profil. En se connectant avec le même e-mail sur un autre appareil, on retrouve son profil, ses itinéraires et ses activités. La déconnexion laisse les données sur l'appareil ; « Supprimer le compte » efface le compte et toute la copie en ligne.
+- **Données :** IndexedDB reste la source. Une fois connecté, l'app synchronise au lancement, au retour du réseau et après chaque modification. Elle envoie ce qui est plus récent sur l'appareil, récupère ce qui est plus récent en ligne et reporte les suppressions.
+- **Visibilité :** la liste des profils (nom, totaux) est publique, et un clic sur un profil montre ses activités récentes : nom, sport, date, distance, dénivelé et durée, jamais la trace GPS (fonction `profile_activities`). Itinéraires et traces ne sont lisibles que par leur propriétaire (règles RLS dans `supabase/migrations/`).
 
 **Mise en place**
 
 1. Crée un projet sur [supabase.com](https://supabase.com) (région Paris ou Francfort), ou via Vercel → Marketplace → Supabase.
-2. Authentication → Sign In / Providers : active **Allow anonymous sign-ins**.
-3. SQL Editor : exécute `supabase/migrations/20261208120000_profiles.sql` (ou `npx supabase link` puis `npx supabase db push`).
+2. Authentication → Sign In / Providers : laisse **Email** activé. Avec **Confirm email** (activé par défaut), un lien d'activation est envoyé à l'inscription : renseigne alors l'adresse de l'app dans Authentication → URL Configuration (*Site URL* et *Redirect URLs*, par exemple `https://ton-app.vercel.app/profile/`). Sans confirmation, le compte est utilisable tout de suite. Les sessions anonymes ne servent plus : tu peux désactiver **Allow anonymous sign-ins**.
+3. SQL Editor : exécute, dans l'ordre, les fichiers de `supabase/migrations/` (tables et règles, droits d'accès, puis fonctions des comptes), ou `npx supabase link` puis `npx supabase db push`.
 4. Project Settings → API Keys : copie l'URL et la clé **publique** (*publishable* ou *anon*). Jamais la clé `service_role` / *secret*.
 5. Crée `.env.local` (non commité) :
 
@@ -69,7 +68,7 @@ npx supabase status    # URL de l'API et clé publique à mettre dans .env.local
 npx supabase stop
 ```
 
-La migration est appliquée au démarrage, et `supabase/config.jsonc` active déjà les sessions anonymes.
+Les migrations sont appliquées au démarrage (`npx supabase db reset` pour les rejouer). En local, les comptes n'ont pas besoin de confirmation par e-mail.
 
 ## Pourquoi les cartes IGN
 
@@ -216,7 +215,7 @@ Guide détaillé (en anglais) : [How to install an IPA on your iOS device](https
 | `src/lib/gpx.ts` | Parsing / export GPX, détection des virages, D+ |
 | `src/lib/db.ts` | Stockage IndexedDB |
 | `src/lib/basemaps.ts` | Fonds de carte et téléchargement hors ligne |
-| `src/lib/sync.ts`, `src/lib/supabase.ts` | Profil en ligne et synchronisation Supabase |
+| `src/lib/sync.ts`, `src/lib/supabase.ts` | Comptes, profils et synchronisation Supabase |
 | `supabase/` | Schéma SQL (migrations) et configuration locale |
 | `src/lib/routegen.ts` | Génération de boucles (BRouter) |
 | `src/lib/strava.ts` | Segments Strava (`segments/explore`) |

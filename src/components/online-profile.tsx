@@ -2,16 +2,29 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, CloudOff, Loader2, Pencil, RefreshCw, Trash2, TriangleAlert, Users } from "lucide-react";
-import { ActivityIcon } from "@/components/cards";
+import { Check, ChevronRight, CloudOff, Loader2, LogOut, MailCheck, Pencil, RefreshCw, Trash2, TriangleAlert, Users } from "lucide-react";
+import { ActivityIcon, Stat } from "@/components/cards";
 import { ConfirmDialog } from "@/components/dialogs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ACTIVITY_LABEL, fmtKm } from "@/lib/format";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { fmtDate, fmtDuration, fmtKm } from "@/lib/format";
 import { useSettings } from "@/lib/settings";
 import { supabaseConfigured } from "@/lib/supabase";
-import { deleteMyProfile, listProfiles, loadMyProfile, saveMyProfile, syncNow, useSync, type Profile } from "@/lib/sync";
-import type { ActivityType } from "@/lib/types";
+import {
+  deleteAccount,
+  initAccount,
+  listProfiles,
+  profileActivities,
+  saveMyProfile,
+  signIn,
+  signOut,
+  signUp,
+  syncNow,
+  useSync,
+  type Profile,
+  type PublicActivity,
+} from "@/lib/sync";
 import { cn } from "@/lib/utils";
 
 const COLORS = ["#1c5e3d", "#2563eb", "#e6007e", "#ea580c", "#7c3aed", "#0891b2"];
@@ -23,6 +36,9 @@ function since(ts: number) {
   return `il y a ${Math.round(s / 3600)} h`;
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+const fmtGain = (m: number) => `${Math.round(m).toLocaleString("fr-FR")} m D+`;
+
 export function Avatar({ name, color, className }: { name: string; color: string; className?: string }) {
   return (
     <span className={cn("grid size-12 shrink-0 place-items-center rounded-full text-lg font-bold text-white", className)} style={{ background: color }}>
@@ -31,20 +47,31 @@ export function Avatar({ name, color, className }: { name: string; color: string
   );
 }
 
-/** Profil en ligne de cet appareil : création, modification, état de la synchronisation. */
+function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  return (
+    <div className="flex gap-2">
+      {COLORS.map((c) => (
+        <button
+          key={c}
+          type="button"
+          aria-label={`Couleur ${c}`}
+          onClick={() => onChange(c)}
+          className={cn("size-8 rounded-full ring-offset-2 ring-offset-card transition", value === c && "ring-2 ring-foreground")}
+          style={{ background: c }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Compte et profil de l'utilisateur : inscription, connexion, modification, synchronisation. */
 export function OnlineProfile() {
   const sync = useSync();
-  const [settings, update] = useSettings();
-  const [loading, setLoading] = useState(supabaseConfigured);
+  const [, update] = useSettings();
   const [editing, setEditing] = useState(false);
-  const [del, setDel] = useState(false);
+  const [confirm, setConfirm] = useState<"signout" | "delete" | null>(null);
 
-  useEffect(() => {
-    if (!supabaseConfigured) return;
-    loadMyProfile()
-      .catch((e) => toast.error(`Profil en ligne : ${(e as Error).message}`))
-      .finally(() => setLoading(false));
-  }, []);
+  useEffect(() => void initAccount(), []);
 
   if (!supabaseConfigured) {
     return (
@@ -55,22 +82,24 @@ export function OnlineProfile() {
     );
   }
 
-  if (loading) {
+  if (!sync.ready) {
     return <section className="mb-6 h-28 animate-pulse rounded-3xl border bg-muted/40" />;
   }
+
+  if (!sync.account) return <AuthForm />;
 
   const p = sync.profile;
   if (!p || editing) {
     return (
       <ProfileForm
-        initial={p ? { name: p.name, sport: p.sport, color: p.color } : { name: settings.athleteName, sport: settings.activityType, color: COLORS[0] }}
+        initial={p ? { name: p.name, color: p.color } : { name: "", color: COLORS[0] }}
         creating={!p}
         onCancel={p ? () => setEditing(false) : undefined}
         onSave={async (v) => {
           await saveMyProfile(v);
-          update({ athleteName: v.name, activityType: v.sport });
+          update({ athleteName: v.name });
           setEditing(false);
-          toast.success(p ? "Profil modifié" : "Profil créé : tes données vont être sauvegardées en ligne");
+          toast.success(p ? "Profil modifié" : "Profil créé");
           void syncNow();
         }}
       />
@@ -83,9 +112,7 @@ export function OnlineProfile() {
         <Avatar name={p.name} color={p.color} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-lg font-bold">{p.name}</div>
-          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <ActivityIcon type={p.sport} className="size-4" /> {ACTIVITY_LABEL[p.sport]}
-          </div>
+          <div className="truncate text-sm text-muted-foreground">{sync.account.email}</div>
         </div>
         <Button variant="ghost" size="icon" aria-label="Modifier le profil" onClick={() => setEditing(true)}><Pencil /></Button>
       </div>
@@ -99,22 +126,40 @@ export function OnlineProfile() {
         <Button variant="outline" size="sm" disabled={sync.status === "syncing"} onClick={() => void syncNow()}>
           <RefreshCw /> Synchroniser
         </Button>
-        <Button variant="ghost" size="icon-sm" aria-label="Supprimer le profil en ligne" onClick={() => setDel(true)}><Trash2 /></Button>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
-        Profil lié à cet appareil en attendant les comptes. Tes itinéraires et activités restent privés ; ton nom et tes totaux sont visibles par les autres.
+        Connecte-toi avec le même e-mail sur un autre appareil pour y retrouver tes itinéraires et activités. Ton nom, tes totaux et la liste de tes activités récentes sont visibles par les autres ; tes traces GPS et tes itinéraires restent privés.
       </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button variant="ghost" size="sm" onClick={() => setConfirm("signout")}><LogOut /> Se déconnecter</Button>
+        <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setConfirm("delete")}><Trash2 /> Supprimer le compte</Button>
+      </div>
       <ConfirmDialog
-        open={del}
-        onOpenChange={setDel}
-        title="Supprimer le profil en ligne ?"
-        description="Ton profil et la copie en ligne de tes itinéraires et activités seront supprimés. Les données de cet appareil sont conservées."
+        open={confirm === "signout"}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title="Se déconnecter ?"
+        description="Tes itinéraires et activités restent sur cet appareil et dans ton compte. Reconnecte-toi pour reprendre la synchronisation."
+        confirmLabel="Se déconnecter"
+        onConfirm={async () => {
+          try {
+            await signOut();
+            toast.success("Déconnecté");
+          } catch (e) {
+            toast.error((e as Error).message);
+          }
+        }}
+      />
+      <ConfirmDialog
+        open={confirm === "delete"}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title="Supprimer ton compte ?"
+        description="Ton compte, ton profil et la copie en ligne de tes itinéraires et activités seront supprimés définitivement. Les données de cet appareil sont conservées."
         confirmLabel="Supprimer"
         destructive
         onConfirm={async () => {
           try {
-            await deleteMyProfile();
-            toast.success("Profil en ligne supprimé");
+            await deleteAccount();
+            toast.success("Compte supprimé");
           } catch (e) {
             toast.error((e as Error).message);
           }
@@ -124,85 +169,152 @@ export function OnlineProfile() {
   );
 }
 
+/** Inscription (nom, couleur, e-mail, mot de passe) ou connexion. */
+function AuthForm() {
+  const [settings, update] = useSettings();
+  const [mode, setMode] = useState<"signup" | "signin">("signup");
+  const [name, setName] = useState(settings.athleteName);
+  const [color, setColor] = useState(COLORS[0]);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  const signup = mode === "signup";
+  const valid = email.trim() && password.length >= 6 && (!signup || name.trim());
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!valid) return;
+    setBusy(true);
+    try {
+      if (signup) {
+        const res = await signUp({ email: email.trim(), password, name: name.trim(), color });
+        update({ athleteName: name.trim() });
+        if (res === "confirm") setSentTo(email.trim());
+        else toast.success("Compte créé : tes données vont être sauvegardées en ligne");
+      } else {
+        await signIn(email.trim(), password);
+        toast.success("Connecté : synchronisation de tes données");
+      }
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (sentTo) {
+    return (
+      <section className="mb-6 space-y-3 rounded-3xl border bg-card p-5">
+        <div className="flex items-center gap-3">
+          <MailCheck className="size-6 shrink-0 text-primary" />
+          <h2 className="font-semibold">Confirme ton e-mail</h2>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Un lien d&apos;activation a été envoyé à <span className="font-medium text-foreground">{sentTo}</span>. Clique dessus, puis connecte-toi ici.
+        </p>
+        <Button variant="outline" onClick={() => { setSentTo(null); setMode("signin"); setPassword(""); }}>
+          Me connecter
+        </Button>
+      </section>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="mb-6 space-y-4 rounded-3xl border bg-card p-5">
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 text-sm font-semibold">
+        {(["signup", "signin"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setMode(m)}
+            className={cn("rounded-xl py-2 transition-colors", mode === m ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}
+          >
+            {m === "signup" ? "Créer un compte" : "Se connecter"}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {signup
+          ? "Sauvegarde tes itinéraires et activités en ligne, retrouve-les sur tous tes appareils et apparais dans la liste des profils."
+          : "Retrouve ton profil, tes itinéraires et tes activités sur cet appareil."}
+      </p>
+      {signup && (
+        <div className="flex items-center gap-3">
+          <Avatar name={name || "?"} color={color} />
+          <Input value={name} maxLength={40} autoComplete="nickname" placeholder="Ton prénom ou pseudo" onChange={(e) => setName(e.target.value)} className="h-10" />
+        </div>
+      )}
+      {signup && <ColorPicker value={color} onChange={setColor} />}
+      <Input type="email" value={email} autoComplete="email" placeholder="E-mail" onChange={(e) => setEmail(e.target.value)} className="h-10" />
+      <Input
+        type="password"
+        value={password}
+        autoComplete={signup ? "new-password" : "current-password"}
+        placeholder={signup ? "Mot de passe (6 caractères minimum)" : "Mot de passe"}
+        onChange={(e) => setPassword(e.target.value)}
+        className="h-10"
+      />
+      <Button type="submit" className="w-full" disabled={!valid || busy}>
+        {busy && <Loader2 className="animate-spin" />} {signup ? "Créer mon compte" : "Me connecter"}
+      </Button>
+    </form>
+  );
+}
+
 function ProfileForm({
   initial,
   creating,
   onSave,
   onCancel,
 }: {
-  initial: { name: string; sport: ActivityType; color: string };
+  initial: { name: string; color: string };
   creating: boolean;
-  onSave: (v: { name: string; sport: ActivityType; color: string }) => Promise<void>;
+  onSave: (v: { name: string; color: string }) => Promise<void>;
   onCancel?: () => void;
 }) {
   const [v, setV] = useState(initial);
   const [busy, setBusy] = useState(false);
   const name = v.name.trim();
 
-  const submit = async () => {
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name) return;
     setBusy(true);
     try {
       await onSave({ ...v, name });
-    } catch (e) {
-      toast.error((e as Error).message);
+    } catch (err) {
+      toast.error((err as Error).message);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <section className="mb-6 space-y-4 rounded-3xl border bg-card p-5">
+    <form onSubmit={submit} className="mb-6 space-y-4 rounded-3xl border bg-card p-5">
       <div className="flex items-center gap-4">
         <Avatar name={name || "?"} color={v.color} />
-        <div className="min-w-0">
-          <h2 className="font-semibold">{creating ? "Crée ton profil" : "Modifier le profil"}</h2>
-          {creating && (
-            <p className="text-sm text-muted-foreground">Sauvegarde tes itinéraires et activités en ligne, et apparais dans la liste des profils.</p>
-          )}
-        </div>
+        <h2 className="font-semibold">{creating ? "Crée ton profil" : "Modifier le profil"}</h2>
       </div>
-      <Input value={v.name} maxLength={40} placeholder="Ton prénom ou pseudo" onChange={(e) => setV({ ...v, name: e.target.value })} className="h-10" />
-      <div className="grid grid-cols-3 gap-2">
-        {(Object.keys(ACTIVITY_LABEL) as ActivityType[]).map((t) => (
-          <button
-            key={t}
-            onClick={() => setV({ ...v, sport: t })}
-            className={cn(
-              "flex flex-col items-center gap-1 rounded-2xl border-2 py-2 text-xs font-semibold transition-colors",
-              v.sport === t ? "border-primary bg-primary/5 text-primary" : "border-transparent bg-muted text-muted-foreground"
-            )}
-          >
-            <ActivityIcon type={t} className="size-5" />
-            {ACTIVITY_LABEL[t]}
-          </button>
-        ))}
-      </div>
+      <Input value={v.name} maxLength={40} autoComplete="nickname" placeholder="Ton prénom ou pseudo" onChange={(e) => setV({ ...v, name: e.target.value })} className="h-10" />
+      <ColorPicker value={v.color} onChange={(color) => setV({ ...v, color })} />
       <div className="flex gap-2">
-        {COLORS.map((c) => (
-          <button
-            key={c}
-            aria-label={`Couleur ${c}`}
-            onClick={() => setV({ ...v, color: c })}
-            className={cn("size-8 rounded-full ring-offset-2 ring-offset-card transition", v.color === c && "ring-2 ring-foreground")}
-            style={{ background: c }}
-          />
-        ))}
-      </div>
-      <div className="flex gap-2">
-        <Button className="flex-1" disabled={!name || busy} onClick={submit}>
+        <Button type="submit" className="flex-1" disabled={!name || busy}>
           {busy && <Loader2 className="animate-spin" />} {creating ? "Créer mon profil" : "Enregistrer"}
         </Button>
-        {onCancel && <Button variant="outline" onClick={onCancel}>Annuler</Button>}
+        {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Annuler</Button>}
       </div>
-    </section>
+    </form>
   );
 }
 
-/** Liste publique des profils (les plus actifs d'abord). */
+/** Liste publique des profils (les plus actifs d'abord) ; un clic ouvre ses activités récentes. */
 export function ProfilesList() {
   const sync = useSync();
   const [list, setList] = useState<Profile[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<Profile | null>(null);
   const me = sync.profile?.id;
   const stamp = sync.profile?.updated_at;
 
@@ -216,23 +328,79 @@ export function ProfilesList() {
   return (
     <section className="mb-6">
       <h2 className="mb-2 flex items-center gap-1.5 px-1 text-sm font-semibold text-muted-foreground"><Users className="size-4" /> Profils Trail Nav</h2>
-      <div className="divide-y rounded-2xl border bg-card">
+      <div className="divide-y overflow-hidden rounded-2xl border bg-card">
         {error && <div className="px-4 py-3.5 text-sm text-destructive">{error}</div>}
         {!error && !list && <div className="h-16 animate-pulse" />}
         {list?.length === 0 && <div className="px-4 py-3.5 text-sm text-muted-foreground">Aucun profil pour l&apos;instant.</div>}
         {list?.map((p) => (
-          <div key={p.id} className="flex items-center gap-3 px-4 py-3">
+          <button key={p.id} onClick={() => setOpen(p)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50">
             <Avatar name={p.name} color={p.color} className="size-9 text-sm" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">
                 {p.name} {p.id === me && <span className="text-xs font-normal text-muted-foreground">(toi)</span>}
               </div>
-              <div className="text-xs text-muted-foreground">{ACTIVITY_LABEL[p.sport]} · {p.activity_count} activité{p.activity_count > 1 ? "s" : ""}</div>
+              <div className="text-xs text-muted-foreground">{plural(p.activity_count, "activité")} · {fmtGain(p.total_gain)}</div>
             </div>
             <div className="text-right text-sm font-semibold tabular-nums">{fmtKm(p.total_distance, 0)} km</div>
-          </div>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+          </button>
         ))}
       </div>
+      <Sheet open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+          {open && <ProfileDetail key={open.id} profile={open} />}
+        </SheetContent>
+      </Sheet>
     </section>
+  );
+}
+
+/** Fiche publique d'un profil : totaux et activités récentes (sans les traces). */
+function ProfileDetail({ profile: p }: { profile: Profile }) {
+  const [acts, setActs] = useState<PublicActivity[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    profileActivities(p.id).then(setActs).catch((e) => setError((e as Error).message));
+  }, [p.id]);
+
+  return (
+    <>
+      <SheetHeader className="flex-row items-center gap-3 pr-12">
+        <Avatar name={p.name} color={p.color} />
+        <div className="min-w-0">
+          <SheetTitle className="truncate text-lg">{p.name}</SheetTitle>
+          <SheetDescription>{plural(p.activity_count, "activité")}</SheetDescription>
+        </div>
+      </SheetHeader>
+      <div className="grid grid-cols-3 gap-3 px-4">
+        <Stat label="Distance" value={fmtKm(p.total_distance, 0)} unit="km" />
+        <Stat label="Dénivelé" value={Math.round(p.total_gain).toLocaleString("fr-FR")} unit="m" />
+        <Stat label="Temps" value={fmtDuration(p.total_time, false)} />
+      </div>
+      <div className="px-4 pb-6">
+        <h3 className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Activités récentes</h3>
+        <div className="divide-y rounded-2xl border">
+          {error && <div className="px-4 py-3.5 text-sm text-destructive">{error}</div>}
+          {!error && !acts && <div className="h-16 animate-pulse" />}
+          {acts?.length === 0 && <div className="px-4 py-3.5 text-sm text-muted-foreground">Aucune activité pour l&apos;instant.</div>}
+          {acts?.map((a) => (
+            <div key={a.id} className="flex items-center gap-3 px-3 py-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                <ActivityIcon type={a.type} className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium">{a.name}</div>
+                <div className="truncate text-xs text-muted-foreground first-letter:uppercase">{fmtDate(new Date(a.started_at).getTime())}</div>
+              </div>
+              <div className="shrink-0 text-right">
+                <div className="text-sm font-semibold tabular-nums">{fmtKm(a.distance)} km</div>
+                <div className="text-xs text-muted-foreground tabular-nums">{fmtDuration(a.moving_time, false)} · {Math.round(a.gain)} m D+</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
   );
 }

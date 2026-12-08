@@ -3,17 +3,20 @@
 import { useSyncExternalStore } from "react";
 import { clearDeleted, getRoute, listActivities, listDeleted, listRoutes, saveActivity, saveRoute, subscribe } from "./db";
 import { sum } from "./stats";
+import type { AuthError, User } from "@supabase/supabase-js";
 import { getSupabase } from "./supabase";
 import type { Activity, ActivityType, Route } from "./types";
 
 /**
- * Profil en ligne et synchronisation avec Supabase.
+ * Comptes, profils et synchronisation avec Supabase.
  *
- * - Session : anonyme, propre à l'appareil (auth.signInAnonymously), en attendant les comptes.
- * - Profil : une ligne `profiles` par utilisateur, visible par tous.
+ * - Compte : e-mail + mot de passe (auth.signUp / signInWithPassword). On retrouve
+ *   son profil et ses données en se connectant sur n'importe quel appareil.
+ * - Profil : une ligne `profiles` par compte, visible par tous, avec un résumé des
+ *   activités récentes (fonction `profile_activities`, sans les traces).
  * - Données : IndexedDB reste la source ; on envoie ce qui est plus récent en local,
  *   on récupère ce qui est plus récent en ligne, et on reporte les suppressions.
- *   Rien n'est synchronisé tant que l'utilisateur n'a pas créé son profil.
+ *   Rien n'est synchronisé hors connexion au compte.
  */
 
 export type Profile = {
@@ -28,21 +31,37 @@ export type Profile = {
   updated_at: string;
 };
 
+/** Résumé public d'une activité (jamais la trace). */
+export type PublicActivity = {
+  id: string;
+  name: string;
+  type: ActivityType;
+  started_at: string;
+  distance: number;
+  gain: number;
+  moving_time: number;
+};
+
+export type Account = { id: string; email: string | null };
+
 export type SyncState = {
   status: "off" | "idle" | "syncing" | "error";
+  /** Session vérifiée au démarrage. */
+  ready: boolean;
+  account: Account | null;
   profile: Profile | null;
   lastSync: number | null;
   error: string | null;
 };
 
 // --- État observable (pour l'interface)
-let state: SyncState = { status: getSupabase() ? "idle" : "off", profile: null, lastSync: null, error: null };
+let state: SyncState = { status: getSupabase() ? "idle" : "off", ready: false, account: null, profile: null, lastSync: null, error: null };
 const listeners = new Set<() => void>();
 function set(patch: Partial<SyncState>) {
   state = { ...state, ...patch };
   listeners.forEach((l) => l());
 }
-const OFF: SyncState = { status: "off", profile: null, lastSync: null, error: null };
+const OFF: SyncState = { status: "off", ready: false, account: null, profile: null, lastSync: null, error: null };
 export function useSync() {
   return useSyncExternalStore(
     (l) => { listeners.add(l); return () => void listeners.delete(l); },
@@ -54,50 +73,127 @@ export function useSync() {
 const message = (e: unknown) =>
   e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String(e.message) : "Erreur inconnue";
 
-// --- Session et profil
+// --- Compte
+
+const AUTH_MESSAGES: Record<string, string> = {
+  invalid_credentials: "E-mail ou mot de passe incorrect.",
+  user_already_exists: "Un compte existe déjà avec cet e-mail : connecte-toi.",
+  email_exists: "Un compte existe déjà avec cet e-mail : connecte-toi.",
+  weak_password: "Mot de passe trop faible : 6 caractères minimum.",
+  email_not_confirmed: "Confirme d'abord ton e-mail avec le lien reçu.",
+  email_address_invalid: "Adresse e-mail invalide.",
+  validation_failed: "Adresse e-mail invalide.",
+  over_email_send_rate_limit: "Trop d'e-mails envoyés : réessaie dans une heure.",
+  over_request_rate_limit: "Trop de tentatives : réessaie dans quelques minutes.",
+  signup_disabled: "Les inscriptions sont fermées.",
+  email_provider_disabled: "La connexion par e-mail est désactivée dans Supabase (Authentication → Sign In / Providers).",
+};
+const authError = (e: AuthError) => new Error((e.code && AUTH_MESSAGES[e.code]) || e.message);
 
 /**
- * Session enregistrée encore valable ? Une session refusée par le serveur (utilisateur
- * supprimé, autre projet Supabase) est oubliée ; hors ligne, on la garde.
+ * Session enregistrée encore valable ? Une session refusée par le serveur (compte
+ * supprimé, autre projet Supabase) ou anonyme (ancienne version) est oubliée ;
+ * hors ligne, on la garde.
  */
 async function validSession() {
   const sb = getSupabase()!;
   const { data } = await sb.auth.getSession();
   if (!data.session) return null;
   const { error } = await sb.auth.getUser();
-  if (error && (error.status === 401 || error.status === 403)) {
+  if ((error && (error.status === 401 || error.status === 403)) || data.session.user.is_anonymous) {
     await sb.auth.signOut({ scope: "local" });
     return null;
   }
   return data.session;
 }
 
-/** Identifiant de l'utilisateur, en ouvrant une session anonyme si besoin. */
-async function ensureUser() {
-  const sb = getSupabase();
-  if (!sb) throw new Error("Supabase n'est pas configuré");
-  const session = await validSession();
-  if (session) return session.user.id;
-  const { data: anon, error } = await sb.auth.signInAnonymously();
-  if (error) throw new Error(error.message.includes("Anonymous") ? "Active « Allow anonymous sign-ins » dans Supabase (Authentication)." : error.message);
-  return anon.user!.id;
-}
-
-/** Profil de cet appareil, sans créer de session s'il n'y en a pas. */
-export async function loadMyProfile() {
-  const sb = getSupabase();
-  if (!sb) return null;
-  const session = await validSession();
-  if (!session) return null;
-  const { data: p, error } = await sb.from("profiles").select("*").eq("id", session.user.id).maybeSingle();
-  if (error) throw error;
-  set({ profile: p as Profile | null });
-  return p as Profile | null;
-}
-
-export async function saveMyProfile(input: { name: string; sport: ActivityType; color: string }) {
+/**
+ * Profil du compte connecté. À la première connexion après l'inscription (e-mail à
+ * confirmer), il est créé à partir du nom et de la couleur choisis à l'inscription.
+ */
+async function loadProfile(user: User) {
   const sb = getSupabase()!;
-  const id = await ensureUser();
+  const { data, error } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  if (error) throw error;
+  if (data) return data as Profile;
+  const meta = user.user_metadata as { name?: string; color?: string };
+  if (!meta.name) return null;
+  const created = await sb.from("profiles").insert({ id: user.id, name: meta.name, color: meta.color ?? "#1c5e3d" }).select().single();
+  if (created.error) throw created.error;
+  return created.data as Profile;
+}
+
+/** Relit la session et le profil, et met l'état à jour. */
+async function refresh() {
+  const session = await validSession();
+  if (!session) {
+    set({ ready: true, account: null, profile: null, lastSync: null });
+    return;
+  }
+  const profile = await loadProfile(session.user);
+  set({ ready: true, account: { id: session.user.id, email: session.user.email ?? null }, profile });
+}
+
+let starting: Promise<void> | null = null;
+
+/** Vérifie la session une fois au démarrage (y compris au retour du lien de confirmation). */
+export function initAccount() {
+  if (!getSupabase()) return Promise.resolve();
+  starting ??= refresh().catch((e) => {
+    set({ ready: true, status: "error", error: message(e) });
+  });
+  return starting;
+}
+
+/** Inscription. Renvoie "confirm" si Supabase demande de confirmer l'e-mail. */
+export async function signUp(input: { email: string; password: string; name: string; color: string }) {
+  const sb = getSupabase()!;
+  const { data, error } = await sb.auth.signUp({
+    email: input.email,
+    password: input.password,
+    options: { data: { name: input.name, color: input.color }, emailRedirectTo: `${location.origin}/profile/` },
+  });
+  if (error) throw authError(error);
+  // e-mail déjà inscrit (Supabase ne le dit pas directement quand la confirmation est active)
+  if (data.user && data.user.identities?.length === 0) throw new Error(AUTH_MESSAGES.user_already_exists);
+  if (!data.session) return "confirm" as const;
+  await refresh();
+  void syncNow();
+  return "ok" as const;
+}
+
+export async function signIn(email: string, password: string) {
+  const sb = getSupabase()!;
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) throw authError(error);
+  await refresh();
+  void syncNow();
+}
+
+/** Déconnexion de cet appareil : les données locales restent. */
+export async function signOut() {
+  await running?.catch(() => {});
+  await getSupabase()!.auth.signOut({ scope: "local" });
+  set({ status: "idle", account: null, profile: null, lastSync: null, error: null });
+}
+
+/** Supprime le compte, le profil et toutes les données en ligne (les données locales restent). */
+export async function deleteAccount() {
+  const sb = getSupabase()!;
+  await running?.catch(() => {});
+  const { error } = await sb.rpc("delete_account");
+  if (error) throw error;
+  await sb.auth.signOut({ scope: "local" });
+  set({ status: "idle", account: null, profile: null, lastSync: null, error: null });
+}
+
+// --- Profils
+
+/** Crée (après une inscription sans nom) ou modifie le profil du compte connecté. */
+export async function saveMyProfile(input: { name: string; color: string }) {
+  const sb = getSupabase()!;
+  const id = state.account?.id;
+  if (!id) throw new Error("Connecte-toi d'abord");
   const { data, error } = await sb
     .from("profiles")
     .upsert({ id, ...input, updated_at: new Date().toISOString() })
@@ -116,17 +212,13 @@ export async function listProfiles() {
   return data as Profile[];
 }
 
-/** Supprime le profil et toutes les données en ligne (les données locales restent). */
-export async function deleteMyProfile() {
-  const sb = getSupabase()!;
-  const id = await ensureUser();
-  for (const t of ["activities", "routes"] as const) {
-    const { error } = await sb.from(t).delete().eq("owner_id", id);
-    if (error) throw error;
-  }
-  const { error } = await sb.from("profiles").delete().eq("id", id);
+/** Activités récentes d'un profil (résumé public). */
+export async function profileActivities(id: string, max = 20) {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const { data, error } = await sb.rpc("profile_activities", { profile_id: id, max_count: max });
   if (error) throw error;
-  set({ profile: null, lastSync: null });
+  return data as PublicActivity[];
 }
 
 // --- Synchronisation
@@ -167,7 +259,8 @@ export function syncNow() {
 async function doSync() {
   const sb = getSupabase();
   if (!sb || (typeof navigator !== "undefined" && !navigator.onLine)) return;
-  const profile = state.profile ?? (await loadMyProfile().catch(() => null));
+  await initAccount();
+  const profile = state.profile;
   if (!profile) return;
   const owner = profile.id;
   set({ status: "syncing", error: null });
