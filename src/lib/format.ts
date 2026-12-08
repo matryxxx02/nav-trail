@@ -36,6 +36,9 @@ export function speedStat(type: ActivityType, mps: number) {
     : { value: fmtPace(mps), unit: "/km", label: "Allure" };
 }
 
+/** Estimation du temps (Munter simplifiée) : 4,5 km/h à plat + 1 h / 600 m D+. */
+export const estimateDuration = (d: number, gain: number) => (d / 1000 / 4.5 + gain / 600) * 3600;
+
 export const fmtEle = (m: number) => `${Math.round(m)} m`;
 
 export function fmtDate(ts: number) {

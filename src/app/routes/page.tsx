@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef } from "react";
-import { FileUp, Loader2, Route as RouteIcon, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { FileUp, Loader2, Route as RouteIcon, Sparkles, Wand2 } from "lucide-react";
 import { RouteCard } from "@/components/cards";
 import { PageHeader } from "@/components/page";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRoutes } from "@/hooks/use-data";
 import { useGPXDrop, useImportGPX } from "@/hooks/use-import-gpx";
@@ -21,9 +22,14 @@ export default function RoutesPage() {
         title="Itinéraires"
         description="Importe une trace GPX, télécharge-la pour le hors ligne et laisse-toi guider."
         action={
-          <Button size="lg" onClick={() => input.current?.click()} disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" /> : <FileUp />} Importer un GPX
-          </Button>
+          <div className="flex gap-2">
+            <Link href="/generate/" className={buttonVariants({ size: "lg", variant: "outline" })}>
+              <Wand2 /> Générer
+            </Link>
+            <Button size="lg" onClick={() => input.current?.click()} disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" /> : <FileUp />} Importer un GPX
+            </Button>
+          </div>
         }
       />
       <input

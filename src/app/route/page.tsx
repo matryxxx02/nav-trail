@@ -16,7 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActivities, useRoute } from "@/hooks/use-data";
 import { deleteRoute, saveRoute } from "@/lib/db";
-import { fmtDuration, fmtKm } from "@/lib/format";
+import { estimateDuration, fmtDuration, fmtKm } from "@/lib/format";
 import { buildTrack, downloadText, pointAt, routeToGPX, slug } from "@/lib/gpx";
 import { postNative, useIsNative } from "@/lib/native";
 import { cn } from "@/lib/utils";
@@ -28,9 +28,6 @@ export default function Page() {
     </Suspense>
   );
 }
-
-/** Estimation du temps (Munter simplifiée) : 4,5 km/h à plat + 1 h / 600 m D+. */
-const estimate = (d: number, gain: number) => (d / 1000 / 4.5 + gain / 600) * 3600;
 
 function RouteDetail() {
   const id = useSearchParams().get("id");
@@ -82,7 +79,7 @@ function RouteDetail() {
         <div className="mb-5 grid grid-cols-3 gap-3 rounded-2xl bg-muted/50 p-4">
           <Stat label="Distance" value={fmtKm(route.distance, 1)} unit="km" />
           <Stat label="Dénivelé +" value={Math.round(route.gain)} unit="m" />
-          <Stat label="Durée est." value={fmtDuration(estimate(route.distance, route.gain), false)} />
+          <Stat label="Durée est." value={fmtDuration(estimateDuration(route.distance, route.gain), false)} />
           <Stat label="Dénivelé −" value={Math.round(route.loss)} unit="m" size="sm" />
           <Stat label="Alt. max" value={track.hasEle ? Math.round(track.maxEle) : "—"} unit="m" size="sm" />
           <Stat label="Alt. min" value={track.hasEle ? Math.round(track.minEle) : "—"} unit="m" size="sm" />

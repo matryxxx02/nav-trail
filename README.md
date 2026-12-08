@@ -13,6 +13,12 @@ Application de navigation GPS et de suivi d'activités outdoor, dans l'esprit de
 - Vibrations, écran maintenu allumé, D+ restant, distance restante, heure d'arrivée estimée, profil avec progression
 - Mode simulation (×1, ×5, ×20) pour tester sans bouger
 
+**Génération d'itinéraires** (preuve de concept)
+- Boucle depuis un départ (toucher la carte ou « Ma position ») à la distance voulue, en course, rando ou vélo : plusieurs propositions par les sentiers et petites routes
+- Option : passer par des segments Strava populaires autour du départ, chacun dans son sens
+- Calcul par [BRouter](https://brouter.de) (libre, données OpenStreetMap) : demande du réseau. Le serveur public limite le nombre de requêtes
+- Segments : l'API Strava demande un jeton. Faute de serveur pour la connexion Strava (OAuth), on colle le jeton affiché sur strava.com/settings/api (valable 6 h), gardé sur l'appareil
+
 **Enregistrement**
 - Course/trail, randonnée, vélo — allure ou vitesse selon le sport
 - Pause manuelle + pause automatique, filtrage du bruit GPS, splits au km
@@ -30,6 +36,15 @@ Application de navigation GPS et de suivi d'activités outdoor, dans l'esprit de
 - L'app est un **export statique** Next.js ; le service worker (`out/sw.js`, généré au build) pré-cache toutes les pages et assets : elle s'ouvre et fonctionne entièrement sans réseau.
 - Les données (itinéraires, activités, session en cours) sont dans **IndexedDB**, sur l'appareil.
 - Les **cartes** : chaque tuile consultée est mise en cache, et le bouton « Hors ligne » d'un itinéraire télécharge les fonds IGN sur un couloir de 600 m autour de la trace (zooms 10 à 16). Le téléchargement en masse n'est proposé que pour les fonds IGN (OSM et OpenTopoMap l'interdisent).
+
+## Pourquoi les cartes IGN
+
+En montagne et en forêt, il faut voir les sentiers, le relief et les repères du terrain. C'est ce que donnent les cartes de l'**IGN** (Institut national de l'information géographique et forestière), l'organisme public qui cartographie la France.
+
+- **D'où elles viennent :** l'IGN diffuse ses fonds via la **Géoplateforme** (`data.geopf.fr`). L'app utilise le **Plan IGN**, construit à partir des bases de données de l'IGN, et les **photos aériennes** (fond IGN Satellite).
+- **Ce qu'elles apportent :** sentiers et chemins, courbes de niveau, forêts, cours d'eau, lieux-dits, refuges. C'est bien plus précis que les fonds grand public, qui montrent surtout les routes.
+- **Pourquoi on peut les embarquer :** depuis 2021, ces données sont gratuites et ouvertes (Licence Ouverte Etalab). L'IGN autorise à télécharger les tuiles pour un usage hors ligne, alors qu'OpenStreetMap et OpenTopoMap l'interdisent sur leurs serveurs. Il suffit de citer la source (« © IGN / Géoplateforme »).
+- **Limites :** la couverture s'arrête à la France (métropole et outre-mer). Ailleurs, utilise OpenStreetMap ou OpenTopoMap, en ligne. La carte papier TOP 25 (SCAN 25) n'est pas incluse : sa diffusion reste soumise à des conditions particulières.
 
 ## Webview
 
@@ -136,6 +151,27 @@ xcodebuild -project TrailNav.xcodeproj -scheme TrailNavWatch -destination 'gener
 cd TrailNavKit && swift test     # tests du moteur partagé
 ```
 
+### Installer une IPA sur l'iPhone et l'Apple Watch
+
+Une IPA est l'app iPhone empaquetée, avec l'app montre à l'intérieur. Elle doit être signée pour ton iPhone : profil de développement ou *ad hoc* qui contient son identifiant (UDID).
+
+Dans Xcode 27 :
+
+1. Ouvre **Device Hub**.
+2. Sélectionne ton iPhone physique.
+3. Ouvre l'inspecteur **Apps**.
+4. Clique sur **+**.
+5. Sélectionne ton fichier `.ipa`.
+6. Valide l'installation.
+
+Pour la montre :
+
+- Garde l'iPhone jumelé à portée de la montre : Apple exige l'iPhone jumelé pour installer une app watchOS associée.
+- L'IPA doit contenir l'app montre (cible `TrailNavWatch`, embarquée par le schéma `TrailNav`).
+- L'app montre s'installe ensuite sur la montre. Vérifie-le dans l'app Watch de l'iPhone : Ma montre → Apps disponibles.
+
+Guide détaillé (en anglais) : [How to install an IPA on your iOS device](https://median.co/blog/how-to-install-ipa-on-ios-device-guide).
+
 ## Structure
 
 | Dossier / fichier | Rôle |
@@ -146,6 +182,8 @@ cd TrailNavKit && swift test     # tests du moteur partagé
 | `src/lib/gpx.ts` | Parsing / export GPX, détection des virages, D+ |
 | `src/lib/db.ts` | Stockage IndexedDB |
 | `src/lib/basemaps.ts` | Fonds de carte et téléchargement hors ligne |
+| `src/lib/routegen.ts` | Génération de boucles (BRouter) |
+| `src/lib/strava.ts` | Segments Strava (`segments/explore`) |
 | `src/hooks/use-session.ts` | Session d'activité : GPS, simulation, guidage, persistance |
 | `src/components/nav/` | Écran de navigation (carte, bandeau) |
 | `scripts/` | Copie du worker MapLibre, génération du service worker |

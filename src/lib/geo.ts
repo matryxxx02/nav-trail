@@ -21,6 +21,14 @@ export function bearing(a: LatLon, b: LatLon) {
   return (deg(Math.atan2(y, x)) + 360) % 360;
 }
 
+/** Point situé à `meters` de `p` dans la direction `bearingDeg`. */
+export function offset(p: LatLon, bearingDeg: number, meters: number): LatLon {
+  const d = meters / EARTH_R, b = rad(bearingDeg), lat1 = rad(p.lat), lon1 = rad(p.lon);
+  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(b));
+  const lon2 = lon1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
+  return { lat: deg(lat2), lon: ((deg(lon2) + 540) % 360) - 180 };
+}
+
 /** Différence signée b - a dans [-180, 180[ (positif = vers la droite). */
 export const angleDiff = (a: number, b: number) => ((b - a + 540) % 360) - 180;
 
