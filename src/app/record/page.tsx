@@ -20,6 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { useRoute } from "@/hooks/use-data";
 import { discardPendingSession, getPendingSession, useSession } from "@/hooks/use-session";
 import { BASEMAPS } from "@/lib/basemaps";
+import { useNativeLocation } from "@/lib/native";
 import { distance } from "@/lib/geo";
 import { ACTIVITY_LABEL, defaultActivityName, fmtDistShort, fmtDuration, fmtKm, speedStat } from "@/lib/format";
 import { useSettings } from "@/lib/settings";
@@ -107,7 +108,7 @@ function Recorder() {
       />
 
       {/* --- Haut : bandeau de guidage / barre d'état --- */}
-      <div ref={topRef} className="absolute inset-x-0 top-0 z-20 mx-auto max-w-xl space-y-2 px-3 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      <div ref={topRef} className="absolute inset-x-0 top-0 z-20 mx-auto max-w-xl space-y-2 px-3 pt-[max(var(--safe-top),0.75rem)]">
         {active && g ? (
           <GuidanceBanner g={g} heading={headingUp ? heading : 0} />
         ) : (
@@ -300,6 +301,7 @@ function ReadyPanel({
   routeName?: string; routeKm: string | null; routeGain: number | null; loading: boolean;
   distToStart: number | null; type: ActivityType; setType: (t: ActivityType) => void; onStart: () => void;
 }) {
+  const nativeLocation = useNativeLocation();
   return (
     <div className="pt-2">
       {(routeName || loading) && (
@@ -339,6 +341,11 @@ function ReadyPanel({
       >
         <Play className="size-5 fill-current" /> {routeName ? "Démarrer la navigation" : "Démarrer l'enregistrement"}
       </button>
+      <p className="mt-3 text-center text-xs text-muted-foreground">
+        {nativeLocation
+          ? "Tu peux verrouiller le téléphone : la position continue d'être enregistrée."
+          : <>L&apos;écran reste allumé pendant l&apos;activité : ne verrouille pas le téléphone, sinon le GPS s&apos;arrête jusqu&apos;à ton retour dans l&apos;app.</>}
+      </p>
     </div>
   );
 }

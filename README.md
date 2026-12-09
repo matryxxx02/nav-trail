@@ -104,7 +104,7 @@ Le dossier `out/` peut être servi par n'importe quel serveur statique ou embarq
 
 - **TrailNavKit** (Swift Package) : portage Swift du moteur de navigation (parsing GPX, détection des virages, guidage, annonces, enregistrement), avec le même format JSON que l'app web. Tests : `cd apple/TrailNavKit && swift test`.
 - **TrailNav** (iOS 18+) : l'app web dans une WKWebView, plus un onglet *Montre*. Cet onglet permet d'importer un GPX (aussi depuis Fichiers, Mail ou AirDrop), de voir les itinéraires présents sur la montre et les activités reçues.
-- **TrailNavWatch** (watchOS 11+, autonome) :
+- **TrailNavWatch** (watchOS 10+, autonome) :
   - liste des itinéraires et guidage virage par virage (haptique + voix) ;
   - alertes hors trace et demi-tour ;
   - tracé orienté et stats ;
@@ -118,7 +118,7 @@ Le dossier `out/` peut être servi par n'importe quel serveur statique ou embarq
 
 **Prérequis**
 
-- Mac avec Xcode récent (projet créé avec Xcode 27.2), iOS 18+ et watchOS 11+.
+- Mac avec Xcode récent (projet créé avec Xcode 27.2), iOS 18+ et watchOS 10+.
 - Runtimes de simulateur iOS et watchOS : Xcode → Settings → Components.
 - Node et Yarn pour l'app web, chargée dans l'onglet principal de l'app iPhone.
 

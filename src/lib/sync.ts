@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { clearDeleted, getRoute, listActivities, listDeleted, listRoutes, saveActivity, saveRoute, subscribe } from "./db";
 import { sum } from "./stats";
-import type { AuthError, User } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type AuthError, type Session, type User } from "@supabase/supabase-js";
 import { getSupabase } from "./supabase";
 import type { Activity, ActivityType, Route } from "./types";
 
@@ -90,21 +90,67 @@ const AUTH_MESSAGES: Record<string, string> = {
 };
 const authError = (e: AuthError) => new Error((e.code && AUTH_MESSAGES[e.code]) || e.message);
 
-/**
- * Session enregistrée encore valable ? Une session refusée par le serveur (compte
- * supprimé, autre projet Supabase) ou anonyme (ancienne version) est oubliée ;
- * hors ligne, on la garde.
- */
-async function validSession() {
-  const sb = getSupabase()!;
-  const { data } = await sb.auth.getSession();
-  if (!data.session) return null;
-  const { error } = await sb.auth.getUser();
-  if ((error && (error.status === 401 || error.status === 403)) || data.session.user.is_anonymous) {
-    await sb.auth.signOut({ scope: "local" });
+const AUTH_KEY = "trail-nav:auth";
+const PROFILE_KEY = "trail-nav:profile";
+
+/** Profil gardé sur l'appareil, pour l'afficher sans réseau. */
+function cachedProfile(id: string) {
+  try {
+    const p = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? "null") as Profile | null;
+    return p?.id === id ? p : null;
+  } catch {
     return null;
   }
-  return data.session;
+}
+function setProfile(profile: Profile | null, extra: Partial<SyncState> = {}) {
+  try {
+    if (profile) localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    else localStorage.removeItem(PROFILE_KEY);
+  } catch {}
+  set({ ...extra, profile });
+}
+
+/** Erreur réseau (hors ligne, réveil du téléphone…) plutôt que refus du serveur. */
+const isNetworkError = (e: unknown) =>
+  isAuthRetryableFetchError(e) || (e instanceof Error && /fetch|network|load failed/i.test(e.message)) ||
+  (typeof e === "object" && e !== null && "message" in e && /fetch|network|load failed/i.test(String(e.message)));
+
+/** Refus définitif de la session par le serveur (compte supprimé, session révoquée, autre projet). */
+const isRejected = (e: AuthError) =>
+  e.status === 401 || ["session_not_found", "user_not_found", "bad_jwt", "refresh_token_not_found", "refresh_token_already_used"].includes(e.code ?? "");
+
+/**
+ * Session du compte. Le jeton d'accès dure une heure : au réveil du téléphone ou sans
+ * réseau, son renouvellement peut échouer. La session reste alors enregistrée et on la
+ * garde (`online: false`) ; on ne déconnecte que si le serveur la refuse vraiment.
+ */
+async function currentSession(): Promise<{ session: Session | null; online: boolean }> {
+  const sb = getSupabase()!;
+  const { data, error } = await sb.auth.getSession();
+  if (data.session?.user.is_anonymous) {
+    await sb.auth.signOut({ scope: "local" });
+    return { session: null, online: true };
+  }
+  if (data.session) {
+    const { error: e } = await sb.auth.getUser();
+    if (e && isRejected(e)) {
+      await sb.auth.signOut({ scope: "local" });
+      return { session: null, online: true };
+    }
+    return { session: data.session, online: !e };
+  }
+  const stored = error && !isRejected(error) ? storedSession() : null;
+  return stored ? { session: stored, online: false } : { session: null, online: true };
+}
+
+/** Session enregistrée sur l'appareil, sans la vérifier. */
+function storedSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(AUTH_KEY) ?? "null") as Session | null;
+    return s?.user && s.refresh_token && !s.user.is_anonymous ? s : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -123,26 +169,52 @@ async function loadProfile(user: User) {
   return created.data as Profile;
 }
 
+/** Session et profil vérifiés auprès du serveur depuis le lancement ? */
+let verified = false;
+
 /** Relit la session et le profil, et met l'état à jour. */
 async function refresh() {
-  const session = await validSession();
+  const { session, online } = await currentSession();
   if (!session) {
-    set({ ready: true, account: null, profile: null, lastSync: null });
+    verified = true;
+    setProfile(null, { ready: true, account: null, lastSync: null });
     return;
   }
-  const profile = await loadProfile(session.user);
-  set({ ready: true, account: { id: session.user.id, email: session.user.email ?? null }, profile });
+  const account = { id: session.user.id, email: session.user.email ?? null };
+  let profile = cachedProfile(account.id);
+  if (online) {
+    try {
+      profile = await loadProfile(session.user);
+      verified = true;
+    } catch (e) {
+      if (!isNetworkError(e) || !profile) throw e;
+    }
+  }
+  setProfile(profile, { ready: true, account });
 }
 
-let starting: Promise<void> | null = null;
+let checking: Promise<void> | null = null;
 
-/** Vérifie la session une fois au démarrage (y compris au retour du lien de confirmation). */
+/**
+ * Vérifie la session (au lancement, au retour du lien de confirmation, puis à chaque
+ * synchronisation tant que le serveur n'a pas pu être joint).
+ */
 export function initAccount() {
   if (!getSupabase()) return Promise.resolve();
-  starting ??= refresh().catch((e) => {
-    set({ ready: true, status: "error", error: message(e) });
-  });
-  return starting;
+  if (verified && state.ready) return Promise.resolve();
+  // affichage immédiat du compte enregistré : sans réseau, la vérification peut prendre
+  // une trentaine de secondes (Supabase réessaie de renouveler le jeton)
+  if (!state.ready) {
+    const stored = storedSession();
+    if (stored) set({ ready: true, account: { id: stored.user.id, email: stored.user.email ?? null }, profile: cachedProfile(stored.user.id) });
+  }
+  checking ??= refresh()
+    .catch((e) => {
+      // hors ligne au lancement : on reste sur ce qu'on sait, on réessaiera
+      set({ ready: true, ...(isNetworkError(e) ? {} : { status: "error" as const, error: message(e) }) });
+    })
+    .finally(() => { checking = null; });
+  return checking;
 }
 
 /** Inscription. Renvoie "confirm" si Supabase demande de confirmer l'e-mail. */
@@ -174,7 +246,7 @@ export async function signIn(email: string, password: string) {
 export async function signOut() {
   await running?.catch(() => {});
   await getSupabase()!.auth.signOut({ scope: "local" });
-  set({ status: "idle", account: null, profile: null, lastSync: null, error: null });
+  setProfile(null, { status: "idle", account: null, lastSync: null, error: null });
 }
 
 /** Supprime le compte, le profil et toutes les données en ligne (les données locales restent). */
@@ -184,7 +256,7 @@ export async function deleteAccount() {
   const { error } = await sb.rpc("delete_account");
   if (error) throw error;
   await sb.auth.signOut({ scope: "local" });
-  set({ status: "idle", account: null, profile: null, lastSync: null, error: null });
+  setProfile(null, { status: "idle", account: null, lastSync: null, error: null });
 }
 
 // --- Profils
@@ -200,7 +272,7 @@ export async function saveMyProfile(input: { name: string; color: string }) {
     .select()
     .single();
   if (error) throw error;
-  set({ profile: data as Profile });
+  setProfile(data as Profile);
   return data as Profile;
 }
 
@@ -250,6 +322,11 @@ async function upsertChunks(table: "routes" | "activities", rows: object[]) {
 }
 
 let running: Promise<void> | null = null;
+let retry: ReturnType<typeof setTimeout> | undefined;
+function retryLater() {
+  clearTimeout(retry);
+  retry = setTimeout(() => void syncNow(), 30_000);
+}
 
 export function syncNow() {
   running ??= doSync().finally(() => { running = null; });
@@ -262,6 +339,12 @@ async function doSync() {
   await initAccount();
   const profile = state.profile;
   if (!profile) return;
+  if (!verified) {
+    // session pas encore renouvelée (réseau revenu depuis peu) : on réessaie plus tard
+    set({ status: "error", error: "Connexion au serveur impossible : nouvel essai dans un instant." });
+    retryLater();
+    return;
+  }
   const owner = profile.id;
   set({ status: "syncing", error: null });
   try {
@@ -320,9 +403,10 @@ async function doSync() {
       .select()
       .single();
     if (error) throw error;
-    set({ status: "idle", profile: p as Profile, lastSync: Date.now() });
+    setProfile(p as Profile, { status: "idle", lastSync: Date.now() });
   } catch (e) {
-    set({ status: "error", error: message(e) });
+    set({ status: "error", error: isNetworkError(e) ? "Pas de réseau : nouvel essai au retour de la connexion." : message(e) });
+    if (isNetworkError(e)) retryLater();
   }
 }
 
@@ -340,10 +424,14 @@ export function startAutoSync() {
   later(1500);
   const off = subscribe((s) => s !== "kv" && later(5000));
   const online = () => later(1000);
+  // une PWA ou la webview de l'app iPhone reprend souvent là où elle en était, sans relancement
+  const visible = () => document.visibilityState === "visible" && later(1000);
   window.addEventListener("online", online);
+  document.addEventListener("visibilitychange", visible);
   return () => {
     clearTimeout(timer);
     off();
     window.removeEventListener("online", online);
+    document.removeEventListener("visibilitychange", visible);
   };
 }

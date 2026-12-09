@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Activity, Home, Map, Plus, User, WifiOff } from "lucide-react";
 import { useOnline } from "@/hooks/use-online";
 import { registerNativeReceiver } from "@/lib/native";
+import { watchSafeTop } from "@/lib/safe-area";
 import { startAutoSync } from "@/lib/sync";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +29,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useServiceWorker();
   useEffect(registerNativeReceiver, []);
   useEffect(startAutoSync, []);
+  useEffect(watchSafeTop, []);
+  // stockage « persistant » : iOS ne l'efface pas pour faire de la place (session, données)
+  useEffect(() => void navigator.storage?.persist?.().catch(() => {}), []);
 
   if (fullscreen) return <>{children}</>;
 
@@ -63,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* En-tête mobile */}
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-background/85 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 backdrop-blur-lg md:hidden">
+        <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-background px-4 pt-[max(var(--safe-top),0.75rem)] pb-3 md:hidden">
           <Logo />
           <span className="font-bold tracking-tight">Trail Nav</span>
           {!online && <OfflinePill className="ml-auto" />}

@@ -161,7 +161,7 @@ export default function GeneratePage() {
     <div className="md:grid md:h-dvh md:grid-cols-[minmax(0,1fr)_420px] lg:grid-cols-[minmax(0,1fr)_460px]">
       <div className="relative h-[45dvh] md:order-2 md:h-full">
         <MapView className="absolute inset-0" onReady={setMap} />
-        <BackButton fallback="/routes/" className="absolute top-[max(env(safe-area-inset-top),0.75rem)] left-3 z-10 md:hidden" />
+        <BackButton fallback="/routes/" className="absolute top-[max(var(--safe-top),0.75rem)] left-3 z-10 md:hidden" />
         {!start && (
           <div className="pointer-events-none absolute inset-x-0 bottom-10 z-10 flex justify-center">
             <span className="rounded-full bg-background/90 px-4 py-2 text-sm font-medium shadow-md backdrop-blur">

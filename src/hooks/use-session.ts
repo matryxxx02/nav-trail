@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { kvDel, kvGet, kvSet, saveActivity, uid } from "@/lib/db";
 import { defaultActivityName, fmtPace, fmtSpeed } from "@/lib/format";
 import { buildTrack, pointAt, type Track } from "@/lib/gpx";
-import { keepAwake, postNative, vibrate } from "@/lib/native";
+import { hasNativeLocation, keepAwake, postNative, vibrate, watchNativeLocation } from "@/lib/native";
 import { Announcer, Guide, speakFr, type Fix, type GuideState } from "@/lib/nav";
 import { Recorder, type RecorderSnapshot } from "@/lib/recorder";
 import { getSettings } from "@/lib/settings";
@@ -29,6 +30,9 @@ export type SessionStats = {
   points: RecPoint[][];
   startedAt: number;
 };
+
+/** Une position plus vieille que ça est rejouée (livrée en retard par l'app native) : pas d'annonce. */
+const LIVE_MAX_AGE = 10_000;
 
 const EMPTY_STATS: SessionStats = { distance: 0, movingTime: 0, elapsed: 0, speed: 0, avgSpeed: 0, gain: 0, autoPaused: false, points: [], startedAt: 0 };
 
@@ -68,6 +72,13 @@ export function useSession(route: Route | undefined, opts: { resume?: boolean } 
   const [voice, setVoiceState] = useState(() => getSettings().voice);
   const [sim, setSim] = useState<{ on: boolean; factor: number }>({ on: false, factor: 5 });
   const announcerRef = useRef<Announcer | null>(null);
+  /** date de la dernière position et plus grand trou entre deux positions depuis le passage en arrière-plan */
+  const lastFixTRef = useRef(0);
+  const fixGapRef = useRef(0);
+  /** dernier passage du chrono : un saut révèle une page suspendue */
+  const lastTickRef = useRef(0);
+  /** chrono gelé jusqu'à cette date, en attendant les positions rejouées */
+  const tickHoldRef = useRef(0);
   // créé à la demande (hors rendu) : lit l'état de la voix au moment de parler
   const announcer = () => (announcerRef.current ??= new Announcer((t) => voiceRef.current && speakFr(t)));
 
@@ -124,6 +135,10 @@ export function useSession(route: Route | undefined, opts: { resume?: boolean } 
   }, [route?.id, type]);
 
   const onFix = useEffectEvent((f: Fix) => {
+    if (lastFixTRef.current) fixGapRef.current = Math.max(fixGapRef.current, f.t - lastFixTRef.current);
+    lastFixTRef.current = f.t;
+    // position rejouée (téléphone verrouillé, app native) : on l'enregistre sans annonce ni vibration
+    const live = Date.now() - f.t < LIVE_MAX_AGE;
     setFix(f);
     // cap : GPS en mouvement, sinon direction de la trace (plus bas), sinon dernier connu
     if (f.heading != null && (f.speed ?? 0) > 1) setHeading(f.heading);
@@ -136,18 +151,20 @@ export function useSession(route: Route | undefined, opts: { resume?: boolean } 
       guideStateRef.current = g;
       setGuide(g);
       if (!(f.heading != null && (f.speed ?? 0) > 1) && !g.offRoute) setHeading(g.routeBearing);
-      if (recording) {
+      if (recording && live) {
         announcer().update(g, recRef.current.speed || 2.5);
         if (g.offRoute && !prev?.offRoute) vibrate([200, 100, 200]);
         if (g.next && prev?.next?.i === g.next.i && g.distToNext < 30 && prev.distToNext >= 30) vibrate(150);
       }
     }
-    if (recording) {
+    const r = recRef.current;
+    if (recording && f.t >= r.startedAt) {
       // altitude : celle (lissée) de la trace quand on est dessus, sinon GPS
       const ele = g && !g.offRoute && guideObj?.track.hasEle ? pointAt(guideObj.track, g.along).ele : f.alt;
-      const r = recRef.current;
+      // chrono et auto-pause suivent l'heure des positions rejouées
+      if (!live) r.tick(f.t);
       const km = r.add(f, ele);
-      if (km && getSettings().splitAnnounce && voiceRef.current) {
+      if (km && live && getSettings().splitAnnounce && voiceRef.current) {
         const last = r.splits[r.splits.length - 1] / 1000;
         const pace = type === "ride" ? `${fmtSpeed(1000 / last)} kilomètres heure` : `allure ${fmtPace(1000 / last).replace(":", " minutes ")}`;
         setTimeout(() => speakFr(`Kilomètre ${km}, ${pace}.`), 2500);
@@ -158,6 +175,23 @@ export function useSession(route: Route | undefined, opts: { resume?: boolean } 
   // GPS réel (désactivé en simulation)
   useEffect(() => {
     if (sim.on) return;
+    // dans l'app iPhone : GPS natif, qui continue écran verrouillé
+    if (hasNativeLocation()) {
+      return watchNativeLocation({
+        onFixes(fixes) {
+          setGpsError(null);
+          const fresh = fixes.filter((f) => f.t > lastFixTRef.current);
+          fresh.forEach((f) => onFix(f));
+          if (fresh.length && Date.now() - fresh[0].t >= LIVE_MAX_AGE) {
+            // rattrapage fait : le chrono repart de la dernière position rejouée
+            lastTickRef.current = Date.now();
+            tickHoldRef.current = 0;
+            refreshStats();
+          }
+        },
+        onError: () => setGpsError("Autorise l'accès à ta position pour démarrer."),
+      });
+    }
     if (!("geolocation" in navigator)) {
       queueMicrotask(() => setGpsError("La géolocalisation n'est pas disponible sur cet appareil."));
       return;
@@ -184,7 +218,7 @@ export function useSession(route: Route | undefined, opts: { resume?: boolean } 
       { enableHighAccuracy: true, maximumAge: 0, timeout: 30_000 }
     );
     return () => navigator.geolocation.clearWatch(id);
-  }, [sim.on]);
+  }, [sim.on, refreshStats]);
 
   // Simulation : on avance le long de la trace avec un peu de bruit GPS
   const simDist = useRef(0);
@@ -206,7 +240,16 @@ export function useSession(route: Route | undefined, opts: { resume?: boolean } 
   useEffect(() => {
     if (status === "ready") return;
     let n = 0;
+    lastTickRef.current = Date.now();
+    tickHoldRef.current = 0;
     const id = setInterval(() => {
+      const now = Date.now();
+      const suspended = now - lastTickRef.current > 5000;
+      lastTickRef.current = now;
+      // Page suspendue (app native en arrière-plan) : on attend quelques secondes les positions
+      // rejouées, qui font avancer le chrono à leur heure, au lieu de compter tout le trou en mouvement.
+      if (suspended && hasNativeLocation()) tickHoldRef.current = now + 5000;
+      if (now < tickHoldRef.current) return;
       recRef.current.tick();
       refreshStats();
       if (++n % 10 === 0) persist();
@@ -214,13 +257,42 @@ export function useSession(route: Route | undefined, opts: { resume?: boolean } 
     return () => clearInterval(id);
   }, [status, persist, refreshStats]);
 
-  // Sauvegarde aussi quand l'app passe en arrière-plan
+  // Sauvegarde aussi quand l'app passe en arrière-plan. Écran verrouillé, iOS coupe le
+  // GPS de l'app web : au retour, le trou est relié en ligne droite et on prévient.
+  // Dans l'app iPhone, le GPS natif continue : on ne prévient que si des positions manquent vraiment.
   useEffect(() => {
     if (status === "ready") return;
-    const onHide = () => document.visibilityState === "hidden" && persist();
+    let hiddenAt: number | null = null;
+    let check: ReturnType<typeof setTimeout> | undefined;
+    const warn = (gap: number, description: string) => {
+      if (gap > 60_000 && statusRef.current === "recording") {
+        toast.warning(`Position non suivie pendant ${Math.round(gap / 60_000)} min`, { description, duration: 8000 });
+      }
+    };
+    const onHide = () => {
+      clearTimeout(check);
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        fixGapRef.current = 0;
+        persist();
+        return;
+      }
+      const gap = hiddenAt ? Date.now() - hiddenAt : 0;
+      hiddenAt = null;
+      if (!hasNativeLocation()) {
+        warn(gap, "Téléphone verrouillé ou app en arrière-plan : cette portion est reliée en ligne droite.");
+      } else if (gap > 60_000) {
+        // laisse le temps à l'app native de livrer les positions gardées pendant la suspension
+        check = setTimeout(() => {
+          const last = lastFixTRef.current;
+          warn(Math.max(fixGapRef.current, last ? Date.now() - last : 0), "Signal GPS perdu : cette portion est reliée en ligne droite.");
+        }, 5000);
+      }
+    };
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", persist);
     return () => {
+      clearTimeout(check);
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", persist);
     };

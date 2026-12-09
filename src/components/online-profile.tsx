@@ -347,7 +347,7 @@ export function ProfilesList() {
         ))}
       </div>
       <Sheet open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetContent className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-md">
           {open && <ProfileDetail key={open.id} profile={open} />}
         </SheetContent>
       </Sheet>

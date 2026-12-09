@@ -73,6 +73,7 @@ export class Recorder {
 
   /** Appelé chaque seconde pour faire avancer le chrono. */
   tick(t = Date.now()) {
+    if (t < this.lastTick) return; // position rejouée plus ancienne que le dernier passage
     if (this.isMoving && this.lastTick) this.movingTime += t - this.lastTick;
     this.lastTick = t;
     if (this.autoPauseEnabled && !this.paused && !this.autoPaused && this.slowSince && t - this.slowSince > AUTO_PAUSE_DELAY) {

@@ -53,7 +53,7 @@ function RouteDetail() {
     <div className="md:grid md:h-dvh md:grid-cols-[minmax(0,1fr)_420px] lg:grid-cols-[minmax(0,1fr)_460px]">
       <div className="relative h-[42dvh] md:order-2 md:h-full">
         <TrackMap segments={segments} turns={track.turns} highlight={highlight} className="absolute inset-0" />
-        <BackButton fallback="/routes/" className="absolute top-[max(env(safe-area-inset-top),0.75rem)] left-3 z-10 md:hidden" />
+        <BackButton fallback="/routes/" className="absolute top-[max(var(--safe-top),0.75rem)] left-3 z-10 md:hidden" />
       </div>
 
       <div className="relative z-10 -mt-5 rounded-t-3xl bg-background px-4 pt-5 pb-28 md:order-1 md:mt-0 md:overflow-y-auto md:rounded-none md:border-r md:pb-8">

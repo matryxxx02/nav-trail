@@ -34,7 +34,7 @@ extension Color {
 /// URL de l'app web : réglable dans l'onglet Montre ; par défaut celle de l'Info.plist
 /// (`TrailNavWebURL`, localhost:3000 en développement).
 enum WebConfig {
-    static let defaultURL = (Bundle.main.object(forInfoDictionaryKey: "TrailNavWebURL") as? String) ?? "http://localhost:3000"
+    static let defaultURL = (Bundle.main.object(forInfoDictionaryKey: "TrailNavWebURL") as? String) ?? "https://nav-trail.vercel.app"
 }
 
 struct ContentView: View {

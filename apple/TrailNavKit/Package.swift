@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
     name: "TrailNavKit",
     defaultLocalization: "fr",
-    platforms: [.iOS(.v18), .watchOS(.v11), .macOS(.v15)],
+    platforms: [.iOS(.v18), .watchOS(.v10), .macOS(.v15)],
     products: [.library(name: "TrailNavKit", targets: ["TrailNavKit"])],
     targets: [
         .target(name: "TrailNavKit"),
