@@ -2,13 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, ChevronRight, CloudOff, Loader2, LogOut, MailCheck, Pencil, RefreshCw, Trash2, TriangleAlert, Users } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, CloudOff, Download, EyeOff, Loader2, LogOut, MailCheck, Pencil, RefreshCw, Route, Trash2, TriangleAlert, Users } from "lucide-react";
 import { ActivityIcon, Stat } from "@/components/cards";
 import { ConfirmDialog } from "@/components/dialogs";
+import { TrackMap } from "@/components/map/track-map";
+import { TrackThumb } from "@/components/track-thumb";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { saveRoute, uid } from "@/lib/db";
 import { fmtDate, fmtDuration, fmtKm } from "@/lib/format";
+import { activityToGPX, downloadText, routeFromGPX, slug } from "@/lib/gpx";
 import { useSettings } from "@/lib/settings";
 import { supabaseConfigured } from "@/lib/supabase";
 import {
@@ -16,6 +20,7 @@ import {
   initAccount,
   listProfiles,
   profileActivities,
+  profileActivityTrack,
   saveMyProfile,
   signIn,
   signOut,
@@ -25,6 +30,7 @@ import {
   type Profile,
   type PublicActivity,
 } from "@/lib/sync";
+import type { RawPoint, RecPoint } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const COLORS = ["#1c5e3d", "#2563eb", "#e6007e", "#ea580c", "#7c3aed", "#0891b2"];
@@ -128,7 +134,7 @@ export function OnlineProfile() {
         </Button>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
-        Connecte-toi avec le même e-mail sur un autre appareil pour y retrouver tes itinéraires et activités. Ton nom, tes totaux et la liste de tes activités récentes sont visibles par les autres ; tes traces GPS et tes itinéraires restent privés.
+        Connecte-toi avec le même e-mail sur un autre appareil pour y retrouver tes itinéraires et activités. Ton nom, tes totaux et tes activités récentes avec leur tracé GPS sont visibles par les autres (tu peux masquer les tracés dans les réglages) ; tes itinéraires restent privés.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="ghost" size="sm" onClick={() => setConfirm("signout")}><LogOut /> Se déconnecter</Button>
@@ -355,14 +361,19 @@ export function ProfilesList() {
   );
 }
 
-/** Fiche publique d'un profil : totaux et activités récentes (sans les traces). */
+/** Fiche publique d'un profil : totaux et activités récentes avec leur tracé (sauf si masqué). */
 function ProfileDetail({ profile: p }: { profile: Profile }) {
+  const sync = useSync();
   const [acts, setActs] = useState<PublicActivity[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<PublicActivity | null>(null);
+  const hidden = p.hide_tracks && p.id !== sync.account?.id;
 
   useEffect(() => {
     profileActivities(p.id).then(setActs).catch((e) => setError((e as Error).message));
   }, [p.id]);
+
+  if (open) return <ActivityTrace profile={p} activity={open} onBack={() => setOpen(null)} />;
 
   return (
     <>
@@ -380,26 +391,101 @@ function ProfileDetail({ profile: p }: { profile: Profile }) {
       </div>
       <div className="px-4 pb-6">
         <h3 className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Activités récentes</h3>
-        <div className="divide-y rounded-2xl border">
+        {hidden && (
+          <p className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <EyeOff className="size-3.5 shrink-0" /> {p.name} a masqué ses tracés GPS.
+          </p>
+        )}
+        <div className="divide-y overflow-hidden rounded-2xl border">
           {error && <div className="px-4 py-3.5 text-sm text-destructive">{error}</div>}
           {!error && !acts && <div className="h-16 animate-pulse" />}
           {acts?.length === 0 && <div className="px-4 py-3.5 text-sm text-muted-foreground">Aucune activité pour l&apos;instant.</div>}
-          {acts?.map((a) => (
-            <div key={a.id} className="flex items-center gap-3 px-3 py-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-                <ActivityIcon type={a.type} className="size-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{a.name}</div>
-                <div className="truncate text-xs text-muted-foreground first-letter:uppercase">{fmtDate(new Date(a.started_at).getTime())}</div>
-              </div>
-              <div className="shrink-0 text-right">
-                <div className="text-sm font-semibold tabular-nums">{fmtKm(a.distance)} km</div>
-                <div className="text-xs text-muted-foreground tabular-nums">{fmtDuration(a.moving_time, false)} · {Math.round(a.gain)} m D+</div>
-              </div>
-            </div>
-          ))}
+          {acts?.map((a) => {
+            const withTrack = !!a.preview && a.preview.length > 1;
+            return (
+              <button
+                key={a.id}
+                disabled={!withTrack}
+                onClick={() => setOpen(a)}
+                className="flex w-full items-center gap-3 px-3 py-3 text-left transition-colors enabled:hover:bg-muted/50"
+              >
+                {withTrack ? (
+                  <TrackThumb points={a.preview!} className="size-12 shrink-0 rounded-xl" />
+                ) : (
+                  <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                    <ActivityIcon type={a.type} className="size-5" />
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">{a.name}</div>
+                  <div className="truncate text-xs text-muted-foreground first-letter:uppercase">{fmtDate(new Date(a.started_at).getTime())}</div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="text-sm font-semibold tabular-nums">{fmtKm(a.distance)} km</div>
+                  <div className="text-xs text-muted-foreground tabular-nums">{fmtDuration(a.moving_time, false)} · {Math.round(a.gain)} m D+</div>
+                </div>
+              </button>
+            );
+          })}
         </div>
+      </div>
+    </>
+  );
+}
+
+/** Tracé complet d'une activité d'un profil : carte, export GPX, ajout aux itinéraires. */
+function ActivityTrace({ profile: p, activity: a, onBack }: { profile: Profile; activity: PublicActivity; onBack: () => void }) {
+  const [segments, setSegments] = useState<RecPoint[][] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    profileActivityTrack(p.id, a.id)
+      .then((s) => (s ? setSegments(s.filter((seg) => seg.length)) : setError(`${p.name} a masqué ses tracés GPS.`)))
+      .catch((e) => setError((e as Error).message));
+  }, [p.id, p.name, a.id]);
+
+  const startedAt = new Date(a.started_at).getTime();
+  const gpx = () =>
+    activityToGPX({
+      id: a.id, name: a.name, type: a.type, startedAt, endedAt: startedAt + a.moving_time * 1000,
+      movingTime: a.moving_time, elapsedTime: a.moving_time, distance: a.distance, gain: a.gain, loss: 0, maxSpeed: 0,
+      segments: segments ?? [],
+    });
+
+  const addToRoutes = async () => {
+    const points = (segments ?? []).flat().map(([lat, lon, ele]) => [lat, lon, ele] as RawPoint);
+    await saveRoute({ ...routeFromGPX({ name: `${a.name} (${p.name})`, points, waypoints: [] }), id: uid(), createdAt: Date.now() });
+    setSaved(true);
+    toast.success("Ajouté à tes itinéraires : tu peux le suivre en navigation");
+  };
+
+  return (
+    <>
+      <SheetHeader className="flex-row items-center gap-2 pr-12">
+        <Button variant="ghost" size="icon-sm" aria-label="Retour" onClick={onBack}><ArrowLeft /></Button>
+        <div className="min-w-0">
+          <SheetTitle className="truncate">{a.name}</SheetTitle>
+          <SheetDescription className="truncate first-letter:uppercase">{p.name} · {fmtDate(startedAt)}</SheetDescription>
+        </div>
+      </SheetHeader>
+      <div className="relative mx-4 h-72 shrink-0 overflow-hidden rounded-2xl border bg-muted">
+        {segments && <TrackMap segments={segments.map((seg) => seg.map(([lat, lon]) => ({ lat, lon })))} className="absolute inset-0" padding={32} />}
+        {!segments && !error && <div className="absolute inset-0 animate-pulse" />}
+        {error && <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted-foreground">{error}</div>}
+      </div>
+      <div className="grid grid-cols-3 gap-3 px-4">
+        <Stat label="Distance" value={fmtKm(a.distance)} unit="km" />
+        <Stat label="Dénivelé" value={Math.round(a.gain)} unit="m" />
+        <Stat label="Temps" value={fmtDuration(a.moving_time, false)} />
+      </div>
+      <div className="flex flex-col gap-2 px-4 pb-6">
+        <Button disabled={!segments || saved} onClick={() => void addToRoutes()}>
+          {saved ? <Check /> : <Route />} {saved ? "Dans tes itinéraires" : "Ajouter à mes itinéraires"}
+        </Button>
+        <Button variant="outline" disabled={!segments} onClick={() => downloadText(`${slug(a.name)}.gpx`, gpx())}>
+          <Download /> Télécharger le GPX
+        </Button>
       </div>
     </>
   );

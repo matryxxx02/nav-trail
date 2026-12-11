@@ -5,7 +5,7 @@ import { clearDeleted, getRoute, listActivities, listDeleted, listRoutes, saveAc
 import { sum } from "./stats";
 import { isAuthRetryableFetchError, type AuthError, type Session, type User } from "@supabase/supabase-js";
 import { getSupabase } from "./supabase";
-import type { Activity, ActivityType, Route } from "./types";
+import type { Activity, ActivityType, RecPoint, Route } from "./types";
 
 /**
  * Comptes, profils et synchronisation avec Supabase.
@@ -28,10 +28,12 @@ export type Profile = {
   total_distance: number;
   total_gain: number;
   total_time: number;
+  /** tracés GPS masqués aux autres (réglage du propriétaire) */
+  hide_tracks: boolean;
   updated_at: string;
 };
 
-/** Résumé public d'une activité (jamais la trace). */
+/** Résumé public d'une activité, avec un aperçu du tracé (null si masqué). */
 export type PublicActivity = {
   id: string;
   name: string;
@@ -40,6 +42,8 @@ export type PublicActivity = {
   distance: number;
   gain: number;
   moving_time: number;
+  /** aperçu [lat, lon] (~120 points) */
+  preview: [number, number][] | null;
 };
 
 export type Account = { id: string; email: string | null };
@@ -276,6 +280,21 @@ export async function saveMyProfile(input: { name: string; color: string }) {
   return data as Profile;
 }
 
+/** Masque (ou montre) ses tracés GPS aux autres. */
+export async function setTracksHidden(hidden: boolean) {
+  const sb = getSupabase()!;
+  const id = state.account?.id;
+  if (!id) throw new Error("Connecte-toi d'abord");
+  const { data, error } = await sb
+    .from("profiles")
+    .update({ hide_tracks: hidden, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select()
+    .single();
+  if (error) throw error;
+  setProfile(data as Profile);
+}
+
 export async function listProfiles() {
   const sb = getSupabase();
   if (!sb) return [];
@@ -291,6 +310,15 @@ export async function profileActivities(id: string, max = 20) {
   const { data, error } = await sb.rpc("profile_activities", { profile_id: id, max_count: max });
   if (error) throw error;
   return data as PublicActivity[];
+}
+
+/** Tracé complet d'une activité d'un profil (null s'il est masqué). */
+export async function profileActivityTrack(profileId: string, activityId: string) {
+  const sb = getSupabase();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc("profile_activity_track", { profile_id: profileId, activity_id: activityId });
+  if (error) throw error;
+  return (data ?? null) as RecPoint[][] | null;
 }
 
 // --- Synchronisation

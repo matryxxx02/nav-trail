@@ -31,6 +31,28 @@ Application de navigation GPS et de suivi d'activités outdoor, dans l'esprit de
 - Profil : totaux, 12 dernières semaines, réglages, sauvegarde / restauration JSON
 - Thème clair / sombre, interface responsive (onglets en bas sur mobile, barre latérale sur desktop)
 
+## ⚠️ IMPORTANT : Installation requise pour l'enregistrement en arrière-plan
+
+**Pour enregistrer une activité en arrière-plan (téléphone verrouillé), il est nécessaire d'installer l'application native.**
+
+### Pourquoi une installation native est nécessaire
+
+Une simple PWA (Progressive Web App) ouverte dans un navigateur **ne peut pas maintenir le GPS actif** une fois l'écran verrouillé ou l'application quittée en arrière-plan :
+
+- Les navigateurs web (Chrome, Safari, etc.) **suspendent les processus** d'une onglet inactif pour économiser la batterie
+- La géolocalisation web cesse de capter lorsque l'onglet n'est pas visible
+- Le Wake Lock (pour garder l'écran allumé) ne fonctionne pas en PWA une fois en arrière-plan
+
+### Solution : Installer l'application
+
+1. **iOS :** L'app est une **PWA installable** — affiche-la en plein écran (pas de barre d'adresse, pas de scroll) puis touche le bouton "Ajouter à l'écran d'accueil". Elle s'installe comme une app native.
+
+2. **Android :** Utilise un wrapper natif (React Native, Capacitor, ou notre pont natif `src/lib/native.ts`) qui encapsule la PWA dans une WebView native.
+
+**Seule une installation native garantit que le GPS reste actif en arrière-plan, avec écran verrouillé.**
+
+---
+
 ## Hors connexion
 
 - L'app est un **export statique** Next.js ; le service worker (`out/sw.js`, généré au build) pré-cache toutes les pages et assets : elle s'ouvre et fonctionne entièrement sans réseau.
@@ -43,13 +65,13 @@ Un compte e-mail + mot de passe, un profil public (nom, couleur) et une copie en
 
 - **Compte :** création ou connexion depuis la page Profil. En se connectant avec le même e-mail sur un autre appareil, on retrouve son profil, ses itinéraires et ses activités. La déconnexion laisse les données sur l'appareil ; « Supprimer le compte » efface le compte et toute la copie en ligne.
 - **Données :** IndexedDB reste la source. Une fois connecté, l'app synchronise au lancement, au retour du réseau et après chaque modification. Elle envoie ce qui est plus récent sur l'appareil, récupère ce qui est plus récent en ligne et reporte les suppressions.
-- **Visibilité :** la liste des profils (nom, totaux) est publique, et un clic sur un profil montre ses activités récentes : nom, sport, date, distance, dénivelé et durée, jamais la trace GPS (fonction `profile_activities`). Itinéraires et traces ne sont lisibles que par leur propriétaire (règles RLS dans `supabase/migrations/`).
+- **Visibilité :** la liste des profils (nom, totaux) est publique. Un clic sur un profil montre ses activités récentes avec un aperçu du tracé ; un clic sur une activité affiche le tracé complet sur la carte, à télécharger en GPX ou à ajouter à ses itinéraires pour le suivre (fonctions `profile_activities` et `profile_activity_track`). Chacun peut cocher **Masquer mes tracés GPS** dans les réglages du profil : les autres voient alors ses activités sans la carte. Les itinéraires ne sont lisibles que par leur propriétaire (règles RLS dans `supabase/migrations/`).
 
 **Mise en place**
 
 1. Crée un projet sur [supabase.com](https://supabase.com) (région Paris ou Francfort), ou via Vercel → Marketplace → Supabase.
 2. Authentication → Sign In / Providers : laisse **Email** activé. Avec **Confirm email** (activé par défaut), un lien d'activation est envoyé à l'inscription : renseigne alors l'adresse de l'app dans Authentication → URL Configuration (*Site URL* et *Redirect URLs*, par exemple `https://ton-app.vercel.app/profile/`). Sans confirmation, le compte est utilisable tout de suite. Les sessions anonymes ne servent plus : tu peux désactiver **Allow anonymous sign-ins**.
-3. SQL Editor : exécute, dans l'ordre, les fichiers de `supabase/migrations/` (tables et règles, droits d'accès, puis fonctions des comptes), ou `npx supabase link` puis `npx supabase db push`.
+3. SQL Editor : exécute, dans l'ordre, les fichiers de `supabase/migrations/` (tables et règles, droits d'accès, fonctions des comptes, puis tracés publics), ou `npx supabase link` puis `npx supabase db push`.
 4. Project Settings → API Keys : copie l'URL et la clé **publique** (*publishable* ou *anon*). Jamais la clé `service_role` / *secret*.
 5. Crée `.env.local` (non commité) :
 
