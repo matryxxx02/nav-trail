@@ -19,7 +19,7 @@ import { listActivities, listRoutes, saveActivity, saveRoute } from "@/lib/db";
 import { ACTIVITY_LABEL, fmtBytes, fmtDuration, fmtKm } from "@/lib/format";
 import { downloadText } from "@/lib/gpx";
 import { useSettings } from "@/lib/settings";
-import { useSync } from "@/lib/sync";
+import { setTracksHidden, useSync } from "@/lib/sync";
 import { sum, weekly } from "@/lib/stats";
 import type { Activity, ActivityType, Route } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -91,6 +91,18 @@ export default function ProfilePage() {
         <Row label="Prénom" hint="Affiché sur l'accueil et tes activités">
           <Input className="h-9 w-40" value={s.athleteName} placeholder="Ton prénom" onChange={(e) => update({ athleteName: e.target.value })} />
         </Row>
+        {sync.profile && (
+          <Row label="Masquer mes tracés GPS" hint="Les autres verront tes activités, sans la carte">
+            <Switch
+              checked={sync.profile.hide_tracks}
+              onCheckedChange={(v) =>
+                setTracksHidden(v)
+                  .then(() => toast.success(v ? "Tes tracés sont masqués aux autres" : "Tes tracés sont visibles sur ton profil"))
+                  .catch((e) => toast.error((e as Error).message))
+              }
+            />
+          </Row>
+        )}
         <Row label="Sport par défaut">
           <Select value={s.activityType} onValueChange={(v) => update({ activityType: v as ActivityType })}>
             <SelectTrigger className="w-40"><SelectValue>{ACTIVITY_LABEL[s.activityType]}</SelectValue></SelectTrigger>
