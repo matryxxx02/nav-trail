@@ -1,0 +1,6 @@
+<jsonDataResources>
+    <!-- itinéraire de démo : { name, pts: [latE6, lonE6, altitude en dm, ...] } -->
+    <jsonData id="demo" filename="demo.json"/>
+    <!-- carte embarquée autour de la démo (OpenStreetMap), générée par scripts/build_map.py -->
+    <jsonData id="demo_map" filename="demo_map.json"/>
+</jsonDataResources>

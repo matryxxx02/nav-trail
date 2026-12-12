@@ -1,0 +1,6 @@
+project.manifest = manifest.xml
+
+# Carte topo Garmin (MapView) : seulement sur les montres qui ont des cartes.
+# Les autres n'ont que la carte embarquée (OpenStreetMap, MapData.mc).
+base.excludeAnnotations = nomaps
+fr255.excludeAnnotations = maps

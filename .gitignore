@@ -56,3 +56,7 @@ apple/**/.swiftpm/
 apple/**/xcuserdata/
 apple/**/DerivedData/
 *.xcuserstate
+
+# garmin
+garmin/bin/
+*.der

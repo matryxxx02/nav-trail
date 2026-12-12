@@ -205,6 +205,83 @@ Pour la montre :
 
 Guide détaillé (en anglais) : [How to install an IPA on your iOS device](https://median.co/blog/how-to-install-ipa-on-ios-device-guide).
 
+## Montre Garmin (`garmin/`)
+
+App Connect IQ (Monkey C) pour **Forerunner 255**, ainsi que les **Forerunner 955, 965 et 970**. Elle reprend le guidage de l'Apple Watch dans la limite de ce que permet Garmin.
+
+**Ce qu'elle fait**
+
+- Guidage virage par virage : flèche de manœuvre, distance, consigne et manœuvre enchaînée (« puis… »). Le fond passe au vert à moins de 50 m du virage.
+- Hors itinéraire (seuil 40 m) : fond rouge, flèche et cap pour rejoindre la trace, ligne pointillée vers la trace sur la carte. L'app détecte aussi le mauvais sens et l'arrivée, et gère les boucles et les allers-retours. C'est le même moteur que l'app web et l'Apple Watch, porté en Monkey C.
+- **Carte embarquée** (toutes les montres, la seule sur la 255) : sentiers, pistes, routes, cours d'eau, lacs, forêts et remontées mécaniques autour de l'itinéraire, issus d'OpenStreetMap. Elle est stockée dans l'app et marche donc hors ligne. Elle est orientée selon ta direction, avec ta position aux deux tiers bas de l'écran. La trace est en magenta, la partie déjà faite en gris, et les virages à venir sont marqués. Un bandeau d'instruction s'affiche en haut, l'échelle et la distance restante en bas. Toucher la carte change le zoom (150, 300 ou 700 m).
+- **Carte Garmin** (955, 965, 970) : la carte topo de la montre, avec la trace et la flèche de navigation native. On passe d'une carte à l'autre dans les options.
+- Vibrations distinctes : à droite deux impulsions courtes, à gauche une longue. Au moment du virage, le motif est joué deux fois avec un bip. Hors itinéraire, demi-tour et arrivée ont leur propre motif. Une vibration marque aussi chaque km, avec l'allure ou la vitesse.
+- Enregistrement FIT (trail, rando ou vélo) : l'activité part dans Garmin Connect, puis sur Strava si ton compte est relié. Le chrono démarre au premier point GPS fiable.
+- Mode simulation : la montre avance seule sur la trace.
+
+**Boutons**
+
+| Bouton | Action |
+|---|---|
+| Haut / Bas (ou glisser) | Pages : instruction → carte → stats |
+| START | Pause, puis menu : Reprendre / Enregistrer / Supprimer |
+| Retour | Circuit |
+| Appui long sur Haut | Options : zoom, et sur 955/965/970 le choix de la carte |
+| Toucher la carte | Zoom |
+
+**Limites par rapport à l'Apple Watch**
+
+- Pas de voix : Connect IQ ne permet pas la synthèse vocale. Les vibrations et les bips la remplacent.
+- Pas de fond IGN : la 255 ne sait pas afficher de tuiles de carte assez légères. La carte embarquée vient d'OpenStreetMap, sans courbes de niveau.
+- Les itinéraires ne se transfèrent pas encore : la montre embarque la boucle de démo de Chamonix (`resources/data/demo.json`) et sa carte (`resources/data/demo_map.json`).
+
+**Carte embarquée**
+
+`scripts/build_map.py` télécharge les données OpenStreetMap (API Overpass) sur 700 m autour d'un itinéraire, les simplifie, puis les écrit dans le repère de la trace. Il prépare aussi deux niveaux de détail (le plus léger pour le zoom 700 m) et une grille pour que la montre ne visite que ce qui est à l'écran. La Forerunner 255 coupe tout calcul trop long d'un seul tenant : la montre dessine donc la carte en quelques étapes, dans une image tampon. Pour la démo, la carte pèse 128 Ko de JSON et l'app utilise environ 255 Ko de mémoire sur la montre, pour une limite de 512 Ko. Pour régénérer la carte :
+
+```sh
+cd garmin
+python3 scripts/build_map.py resources/data/demo.json resources/data/demo_map.json
+```
+
+Données © les contributeurs OpenStreetMap, licence ODbL : la mention « © OSM » est affichée sous la carte.
+
+**Compiler et lancer**
+
+1. Installe le [SDK Manager Connect IQ](https://developer.garmin.com/connect-iq/sdk/) et connecte-toi avec ton compte Garmin. Installe le dernier SDK, puis dans *Devices* ta montre (Forerunner 255…). Les commandes ci-dessous sont dans le dossier `bin` du SDK :
+
+   ```sh
+   export PATH="$PATH:$(cat ~/Library/Application\ Support/Garmin/ConnectIQ/current-sdk.cfg)bin"
+   ```
+
+2. Crée une clé développeur, une seule fois, et garde-la hors du dépôt :
+
+   ```sh
+   mkdir -p ~/.garmin
+   openssl genrsa -out ~/.garmin/key.pem 4096
+   openssl pkcs8 -topk8 -inform PEM -outform DER -in ~/.garmin/key.pem -out ~/.garmin/developer_key.der -nocrypt
+   ```
+
+3. Compile, puis lance dans le simulateur. Pour tester le guidage sans bouger, active *Simulation* dans le menu de l'app. Tu peux aussi rejouer un GPX sur le GPS du simulateur avec *Simulation → Activity Data*.
+
+   ```sh
+   cd garmin
+   monkeyc -f monkey.jungle -d fr255 -y ~/.garmin/developer_key.der -o bin/TrailNav.prg
+   connectiq &
+   monkeydo bin/TrailNav.prg fr255
+   ```
+
+4. Tests unitaires : moteur de guidage (suivi, hors trace, mauvais sens) et dessin de chaque page dans les trois zooms, avec un contrôle de la mémoire. Le simulateur doit être ouvert :
+
+   ```sh
+   monkeyc -f monkey.jungle -d fr255 -t -y ~/.garmin/developer_key.der -o bin/test.prg
+   monkeydo bin/test.prg fr255 -t
+   ```
+
+5. Pour la montre : branche-la en USB et copie `bin/TrailNav.prg` dans `GARMIN/APPS/`. Pour une 955, 965 ou 970, compile avec `-d fr955`, `-d fr965` ou `-d fr970`. Avec l'extension VS Code *Monkey C*, la commande *Build for Device* fait la même chose.
+
+`monkey.jungle` retire le code de la carte Garmin (annotation `maps`) de la compilation pour la 255, qui n'a pas cette carte.
+
 ## Structure
 
 | Dossier / fichier | Rôle |
@@ -222,6 +299,8 @@ Guide détaillé (en anglais) : [How to install an IPA on your iOS device](https
 | `src/hooks/use-session.ts` | Session d'activité : GPS, simulation, guidage, persistance |
 | `src/components/nav/` | Écran de navigation (carte, bandeau) |
 | `scripts/` | Copie du worker MapLibre, génération du service worker |
+| `apple/` | App iPhone et Apple Watch (Swift) |
+| `garmin/` | App montre Garmin (Monkey C) : `Track`/`Guide` (moteur de guidage), `VectorMapView`/`MapData` (carte embarquée), `MapViews` (carte Garmin), `Session` (GPS, enregistrement), `scripts/build_map.py` (données de carte) |
 
 ## Technologies
 
